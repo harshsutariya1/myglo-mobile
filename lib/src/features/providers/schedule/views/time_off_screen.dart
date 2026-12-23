@@ -397,7 +397,13 @@ class _AddTimeOffSheetState extends ConsumerState<_AddTimeOffSheet> {
     final year = BookingTime.todayIn(widget.timeZone).year;
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(24, 0, 24, 20 + MediaQuery.viewInsetsOf(context).bottom),
+      // Clears the keyboard, or the system navigation bar when it's closed.
+      padding: EdgeInsets.fromLTRB(
+        24,
+        0,
+        24,
+        20 + MediaQuery.viewInsetsOf(context).bottom + MediaQuery.paddingOf(context).bottom,
+      ),
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -457,7 +463,11 @@ class _AddTimeOffSheetState extends ConsumerState<_AddTimeOffSheet> {
                 foregroundColor: scheme.surface,
                 minimumSize: const Size(0, 52),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                textStyle: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
+                textStyle: const TextStyle(
+                  fontFamily: AppTheme.fontFamily,
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
               child: _busy
                   ? SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: scheme.surface))

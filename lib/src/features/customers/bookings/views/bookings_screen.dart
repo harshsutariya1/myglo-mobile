@@ -113,7 +113,7 @@ class _BookingsScreenState extends ConsumerState<BookingsScreen> {
                 ),
               ),
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(24, 0, 24, 120),
+                padding: EdgeInsets.fromLTRB(24, 0, 24, 24 + MediaQuery.paddingOf(context).bottom),
                 sliver: BookingListSliver(
                   key: ValueKey(_key),
                   listKey: _key,
@@ -179,7 +179,7 @@ class _ReviewFooter extends StatelessWidget {
           minimumSize: const Size(0, 44),
           side: BorderSide(color: scheme.secondary.withValues(alpha: 0.4)),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          textStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
+          textStyle: const TextStyle(fontFamily: AppTheme.fontFamily, fontSize: 14.5, fontWeight: FontWeight.w700),
         ),
       ),
     );

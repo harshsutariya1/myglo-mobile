@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/maps/marker_icons.dart' show markerInitials;
 import '../../../../../core/theme/app_theme.dart';
 import '../../../../../core/utils/formatters.dart';
+import '../../../../../core/widgets/app_avatar.dart';
 import '../../../../../core/widgets/skeleton/skeletons.dart';
 import '../../../../shared/reviews/views/widgets/star_rating.dart' show starColor;
 import '../../../explore/models/provider_listing.dart';
@@ -26,8 +27,8 @@ String _semanticLabel(ProviderListing listing, {required bool showDistance}) {
   return parts.join(', ');
 }
 
-/// A provider's cover (or profile photo), or a monogram on one of the brand
-/// gradients when they haven't added a photo yet.
+/// A provider's cover (or profile photo), or their initials on a plain
+/// neutral background when they haven't added a photo yet.
 class ProviderArtwork extends StatelessWidget {
   const ProviderArtwork({super.key, required this.listing, required this.width, required this.height});
 
@@ -62,71 +63,23 @@ class _Monogram extends StatelessWidget {
   final ProviderListing listing;
   final Size size;
 
-  /// Brand gradients, picked per provider so a list without photos still
-  /// has some rhythm to it.
-  static const _palettes = [
-    [AppTheme.primaryPink, AppTheme.burntOrange],
-    [AppTheme.peach, AppTheme.primaryPink],
-    [AppTheme.burntOrange, Color(0xFF8E2C3F)],
-    [AppTheme.lightPeach, AppTheme.burntOrange],
-  ];
-
   @override
   Widget build(BuildContext context) {
-    final seed = listing.id.codeUnits.fold<int>(0, (sum, unit) => (sum * 31 + unit) & 0x7fffffff);
-    final colors = _palettes[seed % _palettes.length];
-    final shortest = size.shortestSide;
+    final scheme = context.colorScheme;
     return ExcludeSemantics(
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: colors),
+      child: ColoredBox(
+        color: PhotoPlaceholderColors.background(scheme),
+        child: Center(
+          child: Text(
+            markerInitials(listing.name),
+            style: TextStyle(
+              fontSize: size.shortestSide * 0.3,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1,
+              color: PhotoPlaceholderColors.foreground(scheme),
+            ),
+          ),
         ),
-        child: Stack(
-          clipBehavior: Clip.hardEdge,
-          children: [
-            Positioned(
-              right: -shortest * 0.25,
-              top: -shortest * 0.3,
-              child: _Ring(diameter: shortest * 0.95),
-            ),
-            Positioned(
-              left: -shortest * 0.2,
-              bottom: -shortest * 0.35,
-              child: _Ring(diameter: shortest * 0.7),
-            ),
-            Center(
-              child: Text(
-                markerInitials(listing.name),
-                style: TextStyle(
-                  fontSize: shortest * 0.32,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 1,
-                  color: Colors.white,
-                  shadows: [Shadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 12)],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Ring extends StatelessWidget {
-  const _Ring({required this.diameter});
-
-  final double diameter;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: diameter,
-      height: diameter,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: Colors.white.withValues(alpha: 0.1),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.16), width: 1.2),
       ),
     );
   }

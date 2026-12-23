@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../../core/theme/app_theme.dart';
 import '../../../../../core/utils/formatters.dart';
+import '../../../../../core/widgets/app_avatar.dart';
 import '../../../../../core/widgets/skeleton/skeletons.dart';
 import '../../../../providers/provider_profiles/models/service_model.dart';
 
@@ -126,7 +127,7 @@ class ServiceTile extends StatelessWidget {
   }
 }
 
-/// Rounded service photo with a branded fallback when there is none (or it
+/// Rounded service photo with a plain neutral fallback when there is none (or it
 /// fails to load).
 class ServiceThumbnail extends StatelessWidget {
   const ServiceThumbnail({super.key, required this.imageUrl, required this.size, required this.radius});
@@ -141,17 +142,8 @@ class ServiceThumbnail extends StatelessWidget {
     final fallback = Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            scheme.primary.withValues(alpha: 0.16),
-            scheme.tertiary.withValues(alpha: 0.32),
-          ],
-        ),
-      ),
-      child: Icon(Icons.spa_outlined, color: scheme.secondary, size: size * 0.36),
+      color: PhotoPlaceholderColors.background(scheme),
+      child: Icon(Icons.spa_outlined, color: PhotoPlaceholderColors.foreground(scheme), size: size * 0.36),
     );
     final url = imageUrl;
 

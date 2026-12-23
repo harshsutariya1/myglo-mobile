@@ -203,7 +203,7 @@ class _EditProviderProfileScreenState extends ConsumerState<EditProviderProfileS
                             onPressed: _pickPhoto,
                             style: TextButton.styleFrom(
                               foregroundColor: scheme.secondary,
-                              textStyle: const TextStyle(fontWeight: FontWeight.w800),
+                              textStyle: const TextStyle(fontFamily: AppTheme.fontFamily, fontWeight: FontWeight.w800),
                             ),
                             child: Text(profile.profilePic == null && _newProfilePic == null ? 'Add photo' : 'Change photo'),
                           ),
@@ -316,7 +316,11 @@ class _EditProviderProfileScreenState extends ConsumerState<EditProviderProfileS
                     foregroundColor: scheme.surface,
                     minimumSize: const Size(0, 54),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                    textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                    textStyle: const TextStyle(
+                      fontFamily: AppTheme.fontFamily,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                   child: saving
                       ? SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2, color: scheme.surface))

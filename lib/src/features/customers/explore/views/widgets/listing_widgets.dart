@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/maps/marker_icons.dart' show markerInitials;
 import '../../../../../core/theme/app_theme.dart';
 import '../../../../../core/utils/formatters.dart';
+import '../../../../../core/widgets/app_avatar.dart';
 import '../../../../../core/widgets/skeleton/skeletons.dart';
 import '../../../../shared/reviews/views/widgets/star_rating.dart' show starColor;
 import '../../models/provider_listing.dart';
@@ -54,7 +55,7 @@ IconData serviceCategoryIcon(String category) => switch (category.toLowerCase())
     };
 
 /// Square-ish photo for a provider: their cover or profile photo, or their
-/// initials on the brand gradient.
+/// initials on a plain neutral background.
 class ListingImage extends StatelessWidget {
   const ListingImage({super.key, required this.listing, required this.size, this.radius = 16});
 
@@ -65,18 +66,17 @@ class ListingImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final url = listing.imageUrl;
-    final fallback = DecoratedBox(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppTheme.primaryPink, AppTheme.burntOrange],
-        ),
-      ),
+    final scheme = context.colorScheme;
+    final fallback = ColoredBox(
+      color: PhotoPlaceholderColors.background(scheme),
       child: Center(
         child: Text(
           markerInitials(listing.name),
-          style: TextStyle(fontSize: size * 0.3, fontWeight: FontWeight.w800, color: Colors.white),
+          style: TextStyle(
+            fontSize: size * 0.3,
+            fontWeight: FontWeight.w800,
+            color: PhotoPlaceholderColors.foreground(scheme),
+          ),
         ),
       ),
     );

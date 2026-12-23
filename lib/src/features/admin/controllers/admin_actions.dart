@@ -52,7 +52,13 @@ class _ConfirmSheet extends ConsumerWidget {
     final scheme = context.colorScheme;
     final mfa = ref.watch(adminMfaStateProvider);
     return Padding(
-      padding: EdgeInsets.fromLTRB(24, 0, 24, 24 + MediaQuery.viewInsetsOf(context).bottom),
+      // Clears the keyboard, or the system navigation bar when it's closed.
+      padding: EdgeInsets.fromLTRB(
+        24,
+        0,
+        24,
+        24 + MediaQuery.viewInsetsOf(context).bottom + MediaQuery.paddingOf(context).bottom,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

@@ -161,7 +161,11 @@ class ClientBookingDetailScreen extends ConsumerWidget {
                     style: TextButton.styleFrom(
                       foregroundColor: scheme.onSurface.withValues(alpha: 0.75),
                       minimumSize: const Size(0, 48),
-                      textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                      textStyle: const TextStyle(
+                        fontFamily: AppTheme.fontFamily,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ],
@@ -172,7 +176,11 @@ class ClientBookingDetailScreen extends ConsumerWidget {
                     style: TextButton.styleFrom(
                       foregroundColor: AppTheme.destructive,
                       minimumSize: const Size(0, 48),
-                      textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                      textStyle: const TextStyle(
+                        fontFamily: AppTheme.fontFamily,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                     child: Text(booking.status == BookingStatus.pending ? 'Withdraw request' : 'Cancel booking'),
                   ),
@@ -208,7 +216,7 @@ class ClientBookingDetailScreen extends ConsumerWidget {
         minimumSize: const Size(0, 50),
         side: BorderSide(color: scheme.onSurface.withValues(alpha: 0.15)),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
+        textStyle: const TextStyle(fontFamily: AppTheme.fontFamily, fontSize: 14.5, fontWeight: FontWeight.w700),
       );
 }
 

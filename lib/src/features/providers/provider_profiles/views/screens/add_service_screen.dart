@@ -430,7 +430,11 @@ class _AddServiceScreenState extends ConsumerState<AddServiceScreen> {
                   label: const Text('Add included item'),
                   style: TextButton.styleFrom(
                     foregroundColor: scheme.secondary,
-                    textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                    textStyle: const TextStyle(
+                      fontFamily: AppTheme.fontFamily,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ),
@@ -693,7 +697,7 @@ class _StickySaveBar extends StatelessWidget {
             disabledBackgroundColor: scheme.onSurface.withValues(alpha: 0.6),
             disabledForegroundColor: scheme.surface,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-            textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            textStyle: const TextStyle(fontFamily: AppTheme.fontFamily, fontSize: 16, fontWeight: FontWeight.w700),
           ),
           child: saving
               ? Row(

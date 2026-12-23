@@ -119,7 +119,7 @@ class _SheetHeader extends StatelessWidget {
               },
               style: TextButton.styleFrom(
                 foregroundColor: scheme.secondary,
-                textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                textStyle: const TextStyle(fontFamily: AppTheme.fontFamily, fontSize: 14, fontWeight: FontWeight.w700),
               ),
               child: const Text('Clear all'),
             ),
@@ -282,7 +282,11 @@ class _SheetFooter extends StatelessWidget {
                 backgroundColor: scheme.onSurface,
                 foregroundColor: scheme.surface,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                textStyle: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
+                textStyle: const TextStyle(
+                  fontFamily: AppTheme.fontFamily,
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
               child: const Text('Continue'),
             ),

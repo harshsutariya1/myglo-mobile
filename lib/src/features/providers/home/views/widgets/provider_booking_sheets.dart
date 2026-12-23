@@ -140,7 +140,13 @@ class _ProviderBookingActionSheetState extends ConsumerState<_ProviderBookingAct
     final accent = _destructive ? AppTheme.destructive : scheme.onSurface;
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(24, 0, 24, 20 + MediaQuery.viewInsetsOf(context).bottom),
+      // Clears the keyboard, or the system navigation bar when it's closed.
+      padding: EdgeInsets.fromLTRB(
+        24,
+        0,
+        24,
+        20 + MediaQuery.viewInsetsOf(context).bottom + MediaQuery.paddingOf(context).bottom,
+      ),
       child: SingleChildScrollView(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         child: Column(
@@ -235,7 +241,11 @@ class _ProviderBookingActionSheetState extends ConsumerState<_ProviderBookingAct
                   backgroundColor: accent,
                   foregroundColor: _destructive ? Colors.white : scheme.surface,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                  textStyle: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
+                  textStyle: const TextStyle(
+                    fontFamily: AppTheme.fontFamily,
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 child: _busy
                     ? SizedBox.square(
@@ -254,7 +264,7 @@ class _ProviderBookingActionSheetState extends ConsumerState<_ProviderBookingAct
               style: TextButton.styleFrom(
                 foregroundColor: scheme.onSurface,
                 minimumSize: const Size(0, 48),
-                textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                textStyle: const TextStyle(fontFamily: AppTheme.fontFamily, fontSize: 15, fontWeight: FontWeight.w700),
               ),
               child: Text(widget.action == ProviderBookingAction.complete ? 'Not yet' : 'Go back'),
             ),

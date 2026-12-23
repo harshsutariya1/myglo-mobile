@@ -4,10 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../../core/theme/app_theme.dart';
 import '../../../../../core/utils/formatters.dart';
+import '../../../../../core/widgets/app_avatar.dart';
 import '../../../../../core/widgets/skeleton/skeletons.dart';
 import '../../../../discovery_feed/views/shared_post_screen.dart';
 import '../../../authentication/controllers/user_profile_provider.dart';
-import '../../../bookings/views/widgets/booking_card.dart' show PersonAvatar;
 import '../../../blocking/views/block_user_dialog.dart';
 import '../../../reports/models/report.dart';
 import '../../../reports/views/report_sheet.dart';
@@ -62,7 +62,7 @@ class ReviewCard extends ConsumerWidget {
       children: [
         Row(
           children: [
-            PersonAvatar(name: review.reviewerName, url: review.reviewerAvatarUrl, size: 40),
+            AppAvatar(name: review.reviewerName, url: review.reviewerAvatarUrl, size: 40),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -166,7 +166,7 @@ class ReviewCard extends ConsumerWidget {
               style: TextButton.styleFrom(
                 foregroundColor: scheme.secondary,
                 padding: const EdgeInsets.symmetric(horizontal: 8),
-                textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                textStyle: const TextStyle(fontFamily: AppTheme.fontFamily, fontSize: 14, fontWeight: FontWeight.w700),
               ),
             ),
           ),

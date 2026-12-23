@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/app_avatar.dart';
 import '../../../../core/widgets/skeleton/skeletons.dart';
 import '../../../../core/widgets/snackbar_utils.dart';
 import '../../../shared/authentication/models/profile_model.dart';
@@ -254,11 +255,15 @@ class _ProviderThumb extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
     final fallback = Container(
-      color: scheme.primary,
+      color: PhotoPlaceholderColors.background(scheme),
       alignment: Alignment.center,
       child: Text(
-        name.characters.first.toUpperCase(),
-        style: TextStyle(fontSize: size * 0.4, fontWeight: FontWeight.w800, color: scheme.onPrimary),
+        avatarInitials(name),
+        style: TextStyle(
+          fontSize: size * 0.36,
+          fontWeight: FontWeight.w700,
+          color: PhotoPlaceholderColors.foreground(scheme),
+        ),
       ),
     );
     return ClipRRect(
@@ -329,7 +334,7 @@ class _EmptyFavourites extends StatelessWidget {
             minimumSize: const Size(0, 48),
             padding: const EdgeInsets.symmetric(horizontal: 24),
             shape: const StadiumBorder(),
-            textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+            textStyle: const TextStyle(fontFamily: AppTheme.fontFamily, fontSize: 15, fontWeight: FontWeight.w700),
           ),
           child: const Text('Discover salons'),
         ),

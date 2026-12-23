@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -11,6 +10,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/app_logger.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/network_error.dart';
+import '../../../core/widgets/app_avatar.dart';
 import '../../../core/widgets/dashed_border.dart';
 import '../../../core/widgets/skeleton/skeletons.dart';
 import '../../../core/widgets/snackbar_utils.dart';
@@ -202,6 +202,9 @@ class _UploadPostScreenState extends ConsumerState<UploadPostScreen> {
   Future<void> _chooseService() async {
     final chosen = await showModalBottomSheet<ServiceModel>(
       context: context,
+      // Above the tab bar, which would otherwise cover the bottom of the sheet.
+      useRootNavigator: true,
+      useSafeArea: true,
       showDragHandle: true,
       isScrollControlled: true,
       backgroundColor: context.colorScheme.surface,
@@ -212,7 +215,7 @@ class _UploadPostScreenState extends ConsumerState<UploadPostScreen> {
         maxChildSize: 0.9,
         builder: (context, controller) => ListView(
           controller: controller,
-          padding: const EdgeInsets.only(bottom: 24),
+          padding: EdgeInsets.only(bottom: 24 + MediaQuery.paddingOf(context).bottom),
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
@@ -333,7 +336,11 @@ class _UploadPostScreenState extends ConsumerState<UploadPostScreen> {
                 onPressed: uploading || _images.isEmpty ? null : _publish,
                 style: TextButton.styleFrom(
                   foregroundColor: scheme.secondary,
-                  textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                  textStyle: const TextStyle(
+                    fontFamily: AppTheme.fontFamily,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
                 child: const Text('Share'),
               ),
@@ -715,11 +722,11 @@ class _MentionSuggestions extends StatelessWidget {
           for (final result in results)
             ListTile(
               dense: true,
-              leading: CircleAvatar(
-                radius: 16,
-                backgroundColor: scheme.primary.withValues(alpha: 0.2),
-                backgroundImage: result.profilePic != null ? CachedNetworkImageProvider(result.profilePic!) : null,
-                child: result.profilePic == null ? Icon(Icons.storefront_outlined, size: 16, color: scheme.secondary) : null,
+              leading: AppAvatar(
+                name: result.providerName,
+                url: result.profilePic,
+                size: 32,
+                fallbackIcon: Icons.storefront_outlined,
               ),
               title: Text(result.providerName, style: const TextStyle(fontWeight: FontWeight.w700)),
               onTap: () => onSelect(result),
@@ -745,11 +752,11 @@ class _TaggedProviderField extends StatelessWidget {
       onTap: selected == null ? onSearch : null,
       leading: selected == null
           ? Icon(Icons.search_rounded, color: scheme.onSurface.withValues(alpha: 0.5))
-          : CircleAvatar(
-              radius: 18,
-              backgroundColor: scheme.primary.withValues(alpha: 0.2),
-              backgroundImage: selected.profilePic != null ? CachedNetworkImageProvider(selected.profilePic!) : null,
-              child: selected.profilePic == null ? Icon(Icons.storefront_outlined, size: 18, color: scheme.secondary) : null,
+          : AppAvatar(
+              name: selected.providerName,
+              url: selected.profilePic,
+              size: 36,
+              fallbackIcon: Icons.storefront_outlined,
             ),
       title: selected?.providerName ?? 'Search for the provider who did this',
       muted: selected == null,
@@ -912,7 +919,7 @@ class _PublishBar extends StatelessWidget {
             disabledBackgroundColor: scheme.onSurface.withValues(alpha: uploading ? 0.7 : 0.15),
             disabledForegroundColor: uploading ? scheme.surface : scheme.onSurface.withValues(alpha: 0.4),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-            textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            textStyle: const TextStyle(fontFamily: AppTheme.fontFamily, fontSize: 16, fontWeight: FontWeight.w700),
           ),
           child: uploading
               ? Row(

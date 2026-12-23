@@ -148,7 +148,11 @@ class _Bar extends StatelessWidget {
                   foregroundColor: scheme.surface,
                   padding: const EdgeInsets.symmetric(horizontal: 28),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                  textStyle: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
+                  textStyle: const TextStyle(
+                    fontFamily: AppTheme.fontFamily,
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 child: const Row(
                   mainAxisSize: MainAxisSize.min,

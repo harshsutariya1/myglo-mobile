@@ -78,7 +78,7 @@ class AuditLogScreen extends ConsumerWidget {
           maxChildSize: 0.95,
           builder: (context, controller) => ListView(
             controller: controller,
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+            padding: EdgeInsets.fromLTRB(20, 0, 20, 24 + MediaQuery.paddingOf(context).bottom),
             children: [
               Text(
                 describeAuditAction(entry.action),

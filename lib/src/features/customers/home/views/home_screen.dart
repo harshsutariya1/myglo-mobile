@@ -28,9 +28,6 @@ class HomeScreen extends ConsumerWidget {
 
   static const double _gutter = 20;
 
-  /// Clears the floating tab bar.
-  static const double _bottomInset = 110;
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final now = DateTime.now();
@@ -69,9 +66,7 @@ class HomeScreen extends ConsumerWidget {
                       const SizedBox(height: 18),
                       const HomeSearchBar(),
                       HomeNextAppointment(now: now, padding: const EdgeInsets.only(top: 22)),
-                      const SizedBox(height: 28),
-                      const HomeSectionHeader(title: 'Browse by category'),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 22),
                     ],
                   ),
                 ),
@@ -80,7 +75,8 @@ class HomeScreen extends ConsumerWidget {
                 child: HomeCategories(padding: EdgeInsets.symmetric(horizontal: _gutter - 6)),
               ),
               ..._feedSlivers(context, ref, feed),
-              const SliverToBoxAdapter(child: SizedBox(height: _bottomInset)),
+              // The bottom padding is the tab bar's height, whatever the phone.
+              SliverToBoxAdapter(child: SizedBox(height: 24 + MediaQuery.paddingOf(context).bottom)),
             ],
           ),
         ),
@@ -118,8 +114,6 @@ class HomeScreen extends ConsumerWidget {
                       _ => 'Near you',
                     },
                     subtitle: value.showDistance ? 'Closest first' : 'Salons and independent stylists',
-                    actionLabel: 'Map',
-                    onAction: openMap,
                   ),
                   if (value.locationUnavailable) ...[
                     const SizedBox(height: 12),
@@ -193,7 +187,7 @@ class _LocationUnavailableNotice extends StatelessWidget {
             style: TextButton.styleFrom(
               foregroundColor: scheme.secondary,
               visualDensity: VisualDensity.compact,
-              textStyle: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800),
+              textStyle: const TextStyle(fontFamily: AppTheme.fontFamily, fontSize: 13.5, fontWeight: FontWeight.w800),
             ),
             child: const Text('Try again'),
           ),
@@ -220,7 +214,7 @@ class _MapButton extends StatelessWidget {
           foregroundColor: scheme.onSurface,
           side: BorderSide(color: scheme.onSurface.withValues(alpha: 0.15)),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+          textStyle: const TextStyle(fontFamily: AppTheme.fontFamily, fontSize: 14, fontWeight: FontWeight.w800),
           shape: const StadiumBorder(),
         ),
       ),

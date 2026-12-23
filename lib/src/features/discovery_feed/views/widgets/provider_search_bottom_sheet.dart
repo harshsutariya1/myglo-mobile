@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/app_avatar.dart';
 import '../../../../core/widgets/skeleton/skeletons.dart';
 import '../../models/post_repository.dart';
 
@@ -11,6 +12,9 @@ class ProviderSearchBottomSheet extends ConsumerStatefulWidget {
   static Future<ProviderSearchResult?> show(BuildContext context) {
     return showModalBottomSheet<ProviderSearchResult>(
       context: context,
+      // Above the tab bar, which would otherwise cover the bottom of the sheet.
+      useRootNavigator: true,
+      useSafeArea: true,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) => const ProviderSearchBottomSheet(),
@@ -165,14 +169,11 @@ class _ProviderSearchBottomSheetState extends ConsumerState<ProviderSearchBottom
                         itemBuilder: (context, index) {
                           final provider = _results[index];
                           return ListTile(
-                            leading: CircleAvatar(
-                              backgroundColor: Colors.grey.shade200,
-                              backgroundImage: provider.profilePic != null
-                                  ? NetworkImage(provider.profilePic!)
-                                  : null,
-                              child: provider.profilePic == null
-                                  ? const Icon(Icons.business, color: Colors.grey)
-                                  : null,
+                            leading: AppAvatar(
+                              name: provider.providerName,
+                              url: provider.profilePic,
+                              size: 40,
+                              fallbackIcon: Icons.storefront_outlined,
                             ),
                             title: Text(
                               provider.providerName,

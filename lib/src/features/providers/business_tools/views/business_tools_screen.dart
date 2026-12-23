@@ -51,8 +51,8 @@ class BusinessToolsScreen extends ConsumerWidget {
           onRefresh: () => _refresh(ref),
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            // Room at the bottom for the floating tab bar.
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 120),
+            // The bottom padding is the tab bar's height, whatever the phone.
+            padding: EdgeInsets.fromLTRB(20, 16, 20, 24 + MediaQuery.paddingOf(context).bottom),
             children: const [
               _Header(),
               BusinessAttention(),

@@ -149,7 +149,11 @@ class _PushPromptCardState extends ConsumerState<PushPromptCard> {
                               foregroundColor: scheme.surface,
                               visualDensity: VisualDensity.compact,
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                              textStyle: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800),
+                              textStyle: const TextStyle(
+                                fontFamily: AppTheme.fontFamily,
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
                             child: Text(blocked ? 'Open settings' : 'Turn on notifications'),
                           ),

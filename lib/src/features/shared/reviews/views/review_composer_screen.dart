@@ -10,10 +10,10 @@ import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/app_logger.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../core/widgets/app_avatar.dart';
 import '../../../../core/widgets/skeleton/skeletons.dart';
 import '../../../../core/widgets/snackbar_utils.dart';
 import '../../bookings/models/booking.dart';
-import '../../bookings/views/widgets/booking_card.dart' show PersonAvatar;
 import '../controllers/reviews_controllers.dart';
 import '../models/review.dart';
 import '../models/review_failure.dart';
@@ -226,7 +226,7 @@ class _ReviewComposerScreenState extends ConsumerState<ReviewComposerScreen> {
             children: [
               Row(
                 children: [
-                  PersonAvatar(name: booking.providerName, url: booking.providerAvatarUrl, size: 48),
+                  AppAvatar(name: booking.providerName, url: booking.providerAvatarUrl, size: 48),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -329,7 +329,7 @@ class _ReviewComposerScreenState extends ConsumerState<ReviewComposerScreen> {
                 backgroundColor: scheme.primary,
                 foregroundColor: scheme.onPrimary,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                textStyle: const TextStyle(fontFamily: AppTheme.fontFamily, fontSize: 16, fontWeight: FontWeight.w700),
               ),
               child: _saving
                   ? Row(

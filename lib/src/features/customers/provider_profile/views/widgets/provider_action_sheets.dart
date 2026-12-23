@@ -18,6 +18,8 @@ import 'provider_profile_header.dart';
 Future<void> showProviderContactSheet(BuildContext context, ProfileModel profile) {
   return showModalBottomSheet<void>(
     context: context,
+    // Above the tab bar, which would otherwise cover the bottom of the sheet.
+    useRootNavigator: true,
     showDragHandle: true,
     backgroundColor: context.colorScheme.surface,
     shape: const RoundedRectangleBorder(

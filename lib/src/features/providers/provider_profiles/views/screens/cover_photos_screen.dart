@@ -296,7 +296,7 @@ class _CoverPhotosScreenState extends ConsumerState<CoverPhotosScreen> {
             foregroundColor: scheme.surface,
             minimumSize: const Size(0, 54),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            textStyle: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800),
+            textStyle: const TextStyle(fontFamily: AppTheme.fontFamily, fontSize: 15.5, fontWeight: FontWeight.w800),
           ),
         ),
       ),

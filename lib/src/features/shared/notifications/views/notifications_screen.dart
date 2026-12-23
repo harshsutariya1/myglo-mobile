@@ -43,7 +43,7 @@ class NotificationsScreen extends ConsumerWidget {
               onPressed: () => _markAllRead(context, ref),
               style: TextButton.styleFrom(
                 foregroundColor: scheme.secondary,
-                textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                textStyle: const TextStyle(fontFamily: AppTheme.fontFamily, fontSize: 14, fontWeight: FontWeight.w700),
               ),
               child: const Text('Mark all read'),
             ),

@@ -402,7 +402,11 @@ class _LocationProblem extends ConsumerWidget {
               style: TextButton.styleFrom(
                 foregroundColor: scheme.secondary,
                 visualDensity: VisualDensity.compact,
-                textStyle: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800),
+                textStyle: const TextStyle(
+                  fontFamily: AppTheme.fontFamily,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
               child: Text(actionLabel),
             ),

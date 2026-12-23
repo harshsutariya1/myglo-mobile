@@ -98,6 +98,8 @@ class _MenuRow extends StatelessWidget {
 Future<void> showDeleteServiceSheet(BuildContext context, ServiceModel service) {
   return showModalBottomSheet<void>(
     context: context,
+    // Above the tab bar, which would otherwise cover the bottom of the sheet.
+    useRootNavigator: true,
     showDragHandle: true,
     isScrollControlled: true,
     useSafeArea: true,
@@ -147,7 +149,7 @@ class _DeleteServiceSheetState extends ConsumerState<_DeleteServiceSheet> {
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
     final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(14));
-    const buttonText = TextStyle(fontSize: 15, fontWeight: FontWeight.w700);
+    const buttonText = TextStyle(fontFamily: AppTheme.fontFamily, fontSize: 15, fontWeight: FontWeight.w700);
 
     return SafeArea(
       child: SingleChildScrollView(

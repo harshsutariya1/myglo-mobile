@@ -130,7 +130,7 @@ class _EditCustomerProfileScreenState
       body: userProfile == null
           ? const FormSkeleton()
           : SingleChildScrollView(
-              padding: const EdgeInsets.all(24.0),
+              padding: EdgeInsets.fromLTRB(24, 24, 24, 24 + MediaQuery.paddingOf(context).bottom),
               child: Form(
                 key: _formKey,
                 child: Column(
@@ -238,7 +238,6 @@ class _EditCustomerProfileScreenState
                               ),
                             ),
                     ),
-                    const SizedBox(height: 50),
                   ],
                 ),
               ),

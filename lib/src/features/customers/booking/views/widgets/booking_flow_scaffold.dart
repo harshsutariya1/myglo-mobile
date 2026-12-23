@@ -218,7 +218,7 @@ class _ActionButton extends StatelessWidget {
           disabledForegroundColor: busy ? scheme.surface : scheme.onSurface.withValues(alpha: 0.38),
           padding: const EdgeInsets.symmetric(horizontal: 24),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          textStyle: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
+          textStyle: const TextStyle(fontFamily: AppTheme.fontFamily, fontSize: 15.5, fontWeight: FontWeight.w700),
         ),
         child: AnimatedSwitcher(
           duration: const Duration(milliseconds: 180),

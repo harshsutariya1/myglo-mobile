@@ -355,7 +355,7 @@ class _SelectionSummary extends StatelessWidget {
             onPressed: onEdit,
             style: TextButton.styleFrom(
               foregroundColor: scheme.secondary,
-              textStyle: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+              textStyle: const TextStyle(fontFamily: AppTheme.fontFamily, fontSize: 13.5, fontWeight: FontWeight.w700),
             ),
             child: const Text('Edit'),
           ),
@@ -474,7 +474,7 @@ class _NoTimes extends StatelessWidget {
                 backgroundColor: scheme.primary.withValues(alpha: 0.14),
                 foregroundColor: scheme.onSurface,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                textStyle: const TextStyle(fontFamily: AppTheme.fontFamily, fontSize: 14, fontWeight: FontWeight.w700),
               ),
               child: Text(actionLabel!),
             ),

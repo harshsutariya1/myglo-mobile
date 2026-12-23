@@ -266,7 +266,7 @@ class _Suggestions extends ConsumerWidget {
                 style: TextButton.styleFrom(
                   foregroundColor: scheme.secondary,
                   visualDensity: VisualDensity.compact,
-                  textStyle: const TextStyle(fontWeight: FontWeight.w700),
+                  textStyle: const TextStyle(fontFamily: AppTheme.fontFamily, fontWeight: FontWeight.w700),
                 ),
                 child: const Text('Clear'),
               ),

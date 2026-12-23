@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,6 +8,7 @@ import '../../../core/config/app_config.dart';
 import '../../../core/routing/app_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/adaptive/adaptive_list_detail.dart';
+import '../../../core/widgets/app_avatar.dart';
 import '../controllers/admin_controllers.dart';
 import '../models/admin_models.dart';
 import 'admin_user_detail_screen.dart';
@@ -197,10 +197,11 @@ class AdminUserTile extends StatelessWidget {
       selected: selected,
       selectedTileColor: scheme.primary.withValues(alpha: 0.08),
       onTap: onTap,
-      leading: CircleAvatar(
-        backgroundColor: scheme.primaryContainer,
-        foregroundImage: user.avatarUrl == null ? null : CachedNetworkImageProvider(user.avatarUrl!),
-        child: Icon(user.isProvider ? Icons.storefront_outlined : Icons.person_outline, color: scheme.onPrimaryContainer),
+      leading: AppAvatar(
+        name: user.title,
+        url: user.avatarUrl,
+        size: 40,
+        fallbackIcon: user.isProvider ? Icons.storefront_outlined : Icons.person_outline,
       ),
       title: Text(user.title, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../../core/theme/app_theme.dart';
 import '../../../../../core/utils/formatters.dart';
+import '../../../../../core/widgets/booking_button.dart';
 import '../../../../../core/widgets/skeleton/skeletons.dart';
 import '../../../../discovery_feed/controllers/service_posts_controller.dart';
 import '../../../../discovery_feed/models/post_model.dart';
@@ -33,6 +34,8 @@ Future<void> showServiceDetailsSheet(
 }) {
   return showModalBottomSheet<void>(
     context: context,
+    // Above the tab bar, which would otherwise cover the bottom of the sheet.
+    useRootNavigator: true,
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
@@ -136,7 +139,10 @@ class _ServiceDetailsSheet extends StatelessWidget {
                         child: _RecentWork(serviceId: service.id, excludePostId: excludePostId),
                       ),
                       SliverToBoxAdapter(child: _ServiceReviews(service: service)),
-                      const SliverToBoxAdapter(child: SizedBox(height: 32)),
+                      // The booking bar, when shown, already clears the system bar.
+                      SliverToBoxAdapter(
+                        child: SizedBox(height: 32 + (onBook == null ? MediaQuery.paddingOf(context).bottom : 0)),
+                      ),
                     ],
                   ),
                 ),
@@ -236,7 +242,11 @@ class _ServiceReviews extends ConsumerWidget {
                 minimumSize: const Size(0, 48),
                 side: BorderSide(color: scheme.onSurface.withValues(alpha: 0.15)),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                textStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
+                textStyle: const TextStyle(
+                  fontFamily: AppTheme.fontFamily,
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
               child: Text('See all ${summary.count} reviews'),
             ),
@@ -395,7 +405,7 @@ class _FactTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: scheme.primary.withValues(alpha: 0.06),
+        color: scheme.onSurface.withValues(alpha: 0.04),
         borderRadius: BorderRadius.circular(18),
       ),
       child: Row(
@@ -492,7 +502,7 @@ class _IncludedCard extends StatelessWidget {
                     height: 22,
                     margin: const EdgeInsets.only(top: 1),
                     decoration: BoxDecoration(
-                      color: scheme.primary.withValues(alpha: 0.14),
+                      color: scheme.onSurface.withValues(alpha: 0.06),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(Icons.check_rounded, size: 14, color: scheme.secondary),
@@ -665,19 +675,7 @@ class _BookingBar extends StatelessWidget {
             ),
             const SizedBox(width: 16),
             Expanded(
-              child: SizedBox(
-                height: 52,
-                child: FilledButton(
-                  onPressed: onBook,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: scheme.onSurface,
-                    foregroundColor: scheme.surface,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                    textStyle: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
-                  ),
-                  child: Text(label),
-                ),
-              ),
+              child: BookingButton(label: label, onPressed: onBook),
             ),
           ],
         ),

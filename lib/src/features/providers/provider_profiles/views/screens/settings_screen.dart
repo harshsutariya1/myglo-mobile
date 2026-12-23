@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -14,6 +13,7 @@ import '../../../../../core/services/shorebird_update_service.dart';
 import '../../../../../core/theme/app_theme.dart';
 import '../../../../../core/utils/app_logger.dart';
 import '../../../../../core/utils/phone_numbers.dart';
+import '../../../../../core/widgets/app_avatar.dart';
 import '../../../../../core/widgets/app_update_banner.dart';
 import '../../../../../core/widgets/skeleton/skeletons.dart';
 import '../../../../../core/widgets/snackbar_utils.dart';
@@ -289,7 +289,6 @@ class _ProfileStatusCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
     final muted = scheme.onSurface.withValues(alpha: 0.55);
-    final url = avatarUrl;
 
     return SettingsCard(
       child: Column(
@@ -300,17 +299,7 @@ class _ProfileStatusCard extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 16, 12, 16),
               child: Row(
                 children: [
-                  CircleAvatar(
-                    radius: 28,
-                    backgroundColor: scheme.primary,
-                    backgroundImage: url != null ? CachedNetworkImageProvider(url) : null,
-                    child: url == null
-                        ? Text(
-                            name.trim().isEmpty ? 'M' : name.trim().characters.first.toUpperCase(),
-                            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: scheme.onPrimary),
-                          )
-                        : null,
-                  ),
+                  AppAvatar(name: name, url: avatarUrl, size: 56),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(
@@ -703,7 +692,7 @@ class _FooterState extends ConsumerState<_Footer> {
     final patch = ref.watch(shorebirdUpdateServiceProvider).currentPatch;
     final linkStyle = TextButton.styleFrom(
       foregroundColor: muted,
-      textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+      textStyle: const TextStyle(fontFamily: AppTheme.fontFamily, fontSize: 13, fontWeight: FontWeight.w600),
       visualDensity: VisualDensity.compact,
     );
 
@@ -727,7 +716,7 @@ class _FooterState extends ConsumerState<_Footer> {
           label: const Text('Log out'),
           style: TextButton.styleFrom(
             foregroundColor: AppTheme.destructive,
-            textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+            textStyle: const TextStyle(fontFamily: AppTheme.fontFamily, fontSize: 15, fontWeight: FontWeight.w700),
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           ),
         ),

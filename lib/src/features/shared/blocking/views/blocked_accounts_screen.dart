@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/utils/formatters.dart';
+import '../../../../core/widgets/app_avatar.dart';
 import '../../../../core/widgets/snackbar_utils.dart';
 import '../../../customers/provider_profile/views/widgets/section_states.dart';
-import '../../bookings/views/widgets/booking_card.dart' show PersonAvatar;
 import '../controllers/blocks_controller.dart';
 import '../models/blocked_user.dart';
 import '../models/blocks_repository.dart';
@@ -31,7 +31,7 @@ class BlockedAccountsScreen extends ConsumerWidget {
             ),
           ),
         AsyncData(value: final users) => ListView.separated(
-            padding: const EdgeInsets.symmetric(vertical: 8),
+            padding: EdgeInsets.only(top: 8, bottom: 8 + MediaQuery.paddingOf(context).bottom),
             itemCount: users.length,
             separatorBuilder: (_, _) => const Divider(height: 1, indent: 72),
             itemBuilder: (context, index) => _BlockedTile(user: users[index]),
@@ -96,7 +96,7 @@ class _BlockedTileState extends ConsumerState<_BlockedTile> {
     final user = widget.user;
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      leading: PersonAvatar(name: user.displayName, url: user.avatarUrl, size: 44),
+      leading: AppAvatar(name: user.displayName, url: user.avatarUrl, size: 44),
       title: Text(user.displayName, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(
         '${user.isProvider ? 'Provider' : 'Client'} · blocked ${Formatters.dateShort(user.blockedAt.toLocal())}',

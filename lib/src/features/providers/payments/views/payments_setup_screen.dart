@@ -77,7 +77,7 @@ class _PaymentsSetupScreenState extends ConsumerState<PaymentsSetupScreen> with 
         AsyncData(:final value) => RefreshIndicator(
             onRefresh: () => ref.read(paymentsSetupProvider.notifier).refreshFromStripe(),
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+              padding: EdgeInsets.fromLTRB(20, 8, 20, 32 + MediaQuery.paddingOf(context).bottom),
               children: [
                 _StatusCard(setup: value),
                 const SizedBox(height: 16),

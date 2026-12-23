@@ -5,12 +5,12 @@ import 'package:go_router/go_router.dart';
 import '../../../../../core/routing/app_router.dart';
 import '../../../../../core/theme/app_theme.dart';
 import '../../../../../core/utils/formatters.dart';
+import '../../../../../core/widgets/app_avatar.dart';
 import '../../../../shared/bookings/controllers/booking_controllers.dart';
 import '../../../../shared/bookings/models/booking.dart';
 import '../../../../shared/bookings/models/booking_enums.dart';
 import '../../../../shared/bookings/models/booking_repository.dart';
 import '../../../../shared/bookings/models/booking_time.dart';
-import '../../../../shared/bookings/views/widgets/booking_card.dart' show PersonAvatar;
 
 const BookingListKey homeUpcomingBookingsKey = (party: BookingParty.client, scope: BookingListScope.upcoming);
 
@@ -181,7 +181,7 @@ class NextAppointmentCard extends StatelessWidget {
                       const SizedBox(height: 8),
                       Row(
                         children: [
-                          PersonAvatar(name: booking.providerName, url: booking.providerAvatarUrl, size: 24),
+                          AppAvatar(name: booking.providerName, url: booking.providerAvatarUrl, size: 24),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
@@ -256,7 +256,11 @@ class NextAppointmentCard extends StatelessWidget {
               style: TextButton.styleFrom(
                 foregroundColor: context.colorScheme.secondary,
                 visualDensity: VisualDensity.compact,
-                textStyle: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800),
+                textStyle: const TextStyle(
+                  fontFamily: AppTheme.fontFamily,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
               child: Text('+$moreCount more upcoming'),
             ),

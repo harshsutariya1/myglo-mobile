@@ -93,7 +93,13 @@ class _ReportSheetState extends ConsumerState<ReportSheet> {
     final isBooking = widget.target == ReportTarget.booking;
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(24, 0, 24, 20 + MediaQuery.viewInsetsOf(context).bottom),
+      // Clears the keyboard, or the system navigation bar when it's closed.
+      padding: EdgeInsets.fromLTRB(
+        24,
+        0,
+        24,
+        20 + MediaQuery.viewInsetsOf(context).bottom + MediaQuery.paddingOf(context).bottom,
+      ),
       child: SingleChildScrollView(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         child: Column(
@@ -175,7 +181,11 @@ class _ReportSheetState extends ConsumerState<ReportSheet> {
                 onPressed: _canSend ? _send : null,
                 style: FilledButton.styleFrom(
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                  textStyle: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
+                  textStyle: const TextStyle(
+                    fontFamily: AppTheme.fontFamily,
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 child: _busy
                     ? const SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2.4))
@@ -187,7 +197,7 @@ class _ReportSheetState extends ConsumerState<ReportSheet> {
               onPressed: _busy ? null : () => Navigator.of(context).pop(false),
               style: TextButton.styleFrom(
                 foregroundColor: scheme.onSurface,
-                textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                textStyle: const TextStyle(fontFamily: AppTheme.fontFamily, fontSize: 15, fontWeight: FontWeight.w700),
               ),
               child: const Text('Cancel'),
             ),

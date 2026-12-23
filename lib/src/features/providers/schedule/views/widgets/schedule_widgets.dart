@@ -17,6 +17,8 @@ Future<int?> showTimeWheelSheet(
   var selected = initial - initial % minuteInterval;
   return showModalBottomSheet<int>(
     context: context,
+    // Above the tab bar, which would otherwise cover the bottom of the sheet.
+    useRootNavigator: true,
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: true,
@@ -57,7 +59,11 @@ Future<int?> showTimeWheelSheet(
                   foregroundColor: scheme.surface,
                   minimumSize: const Size(0, 52),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                  textStyle: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
+                  textStyle: const TextStyle(
+                    fontFamily: AppTheme.fontFamily,
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 child: const Text('Done'),
               ),
@@ -82,6 +88,8 @@ Future<T?> showChoiceSheet<T>(
 }) {
   return showModalBottomSheet<T>(
     context: context,
+    // Above the tab bar, which would otherwise cover the bottom of the sheet.
+    useRootNavigator: true,
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: true,
@@ -182,7 +190,11 @@ class SaveBar extends StatelessWidget {
                   foregroundColor: scheme.surface,
                   minimumSize: const Size(0, 54),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                  textStyle: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
+                  textStyle: const TextStyle(
+                    fontFamily: AppTheme.fontFamily,
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 child: busy
                     ? SizedBox.square(

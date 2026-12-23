@@ -7,13 +7,14 @@ import '../../../../../core/platform/contact_launcher.dart';
 import '../../../../../core/routing/app_router.dart';
 import '../../../../../core/theme/app_theme.dart';
 import '../../../../../core/utils/formatters.dart';
+import '../../../../../core/widgets/app_avatar.dart';
 import '../../../../../core/widgets/skeleton/skeletons.dart';
 import '../../../../../core/widgets/snackbar_utils.dart';
 import '../../../../customers/provider_profile/views/widgets/section_states.dart';
 import '../../../../shared/bookings/models/booking.dart';
 import '../../../../shared/bookings/models/booking_enums.dart';
 import '../../../../shared/bookings/models/booking_time.dart';
-import '../../../../shared/bookings/views/widgets/booking_card.dart' show BookingDateTile, PersonAvatar;
+import '../../../../shared/bookings/views/widgets/booking_card.dart' show BookingDateTile;
 import '../../../../shared/bookings/views/widgets/booking_pills.dart';
 import '../../controllers/contacts_controllers.dart';
 import '../../models/provider_contact.dart';
@@ -159,11 +160,11 @@ class _ContactHeader extends StatelessWidget {
         DecoratedBox(
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            border: Border.all(color: scheme.primary.withValues(alpha: 0.25), width: 3),
+            border: Border.all(color: scheme.onSurface.withValues(alpha: 0.1), width: 3),
           ),
           child: Padding(
             padding: const EdgeInsets.all(3),
-            child: PersonAvatar(name: contact.displayName, url: contact.avatarUrl, size: 76),
+            child: AppAvatar(name: contact.displayName, url: contact.avatarUrl, size: 76),
           ),
         ),
         const SizedBox(height: 12),

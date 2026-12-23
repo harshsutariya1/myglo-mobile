@@ -665,7 +665,7 @@ class _Sheet extends StatelessWidget {
               minimumSize: const Size(0, 46),
               side: BorderSide(color: scheme.primary.withValues(alpha: 0.45)),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-              textStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
+              textStyle: const TextStyle(fontFamily: AppTheme.fontFamily, fontSize: 14.5, fontWeight: FontWeight.w700),
             ),
           ),
           const SizedBox(height: 14),
@@ -744,7 +744,7 @@ class _Sheet extends StatelessWidget {
               foregroundColor: scheme.surface,
               minimumSize: const Size(0, 52),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-              textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+              textStyle: const TextStyle(fontFamily: AppTheme.fontFamily, fontSize: 16, fontWeight: FontWeight.w800),
             ),
             child: saving
                 ? SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, color: scheme.surface))

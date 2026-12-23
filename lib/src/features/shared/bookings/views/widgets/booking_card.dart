@@ -1,65 +1,12 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../../core/theme/app_theme.dart';
 import '../../../../../core/utils/formatters.dart';
+import '../../../../../core/widgets/app_avatar.dart';
 import '../../../../../core/widgets/skeleton/skeletons.dart';
 import '../../models/booking.dart';
 import '../../models/booking_enums.dart';
 import 'booking_pills.dart';
-
-/// Round photo with initials as the fallback.
-class PersonAvatar extends StatelessWidget {
-  const PersonAvatar({super.key, required this.name, this.url, this.size = 40});
-
-  final String name;
-  final String? url;
-  final double size;
-
-  String get _initials => name
-      .split(RegExp(r'\s+'))
-      .where((part) => part.isNotEmpty)
-      .take(2)
-      .map((part) => part[0].toUpperCase())
-      .join();
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = context.colorScheme;
-    final fallback = Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [scheme.primary, scheme.secondary],
-        ),
-      ),
-      child: Text(
-        _initials,
-        style: TextStyle(fontSize: size * 0.36, fontWeight: FontWeight.w800, color: scheme.onPrimary),
-      ),
-    );
-    final link = url?.trim() ?? '';
-    return ExcludeSemantics(
-      child: ClipOval(
-        child: SizedBox.square(
-          dimension: size,
-          child: link.isEmpty
-              ? fallback
-              : CachedNetworkImage(
-                  imageUrl: link,
-                  fit: BoxFit.cover,
-                  placeholder: (_, _) => Shimmer(child: SkeletonBox.circle(size: size)),
-                  errorWidget: (_, _, _) => fallback,
-                ),
-        ),
-      ),
-    );
-  }
-}
 
 /// Calendar-page style date: `TUE / 7 / OCT`.
 class BookingDateTile extends StatelessWidget {
@@ -161,7 +108,7 @@ class BookingCard extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      PersonAvatar(name: name, url: avatar, size: 22),
+                      AppAvatar(name: name, url: avatar, size: 22),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(

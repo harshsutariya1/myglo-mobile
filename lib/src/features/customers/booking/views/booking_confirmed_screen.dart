@@ -203,7 +203,11 @@ class _Confirmation extends StatelessWidget {
                       backgroundColor: scheme.onSurface,
                       foregroundColor: scheme.surface,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                      textStyle: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
+                      textStyle: const TextStyle(
+                        fontFamily: AppTheme.fontFamily,
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                     child: const Text('View my bookings'),
                   ),
@@ -213,7 +217,11 @@ class _Confirmation extends StatelessWidget {
                   onPressed: onHome,
                   style: TextButton.styleFrom(
                     foregroundColor: scheme.onSurface.withValues(alpha: 0.7),
-                    textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                    textStyle: const TextStyle(
+                      fontFamily: AppTheme.fontFamily,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   child: const Text('Back to home'),
                 ),

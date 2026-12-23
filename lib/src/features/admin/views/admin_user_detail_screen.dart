@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -6,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/routing/app_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/widgets/app_avatar.dart';
 import '../../../core/widgets/snackbar_utils.dart';
 import '../controllers/admin_actions.dart';
 import '../controllers/admin_controllers.dart';
@@ -65,12 +65,11 @@ class _Detail extends StatelessWidget {
       children: [
         Row(
           children: [
-            CircleAvatar(
-              radius: 30,
-              backgroundColor: scheme.primaryContainer,
-              foregroundImage: user.avatarUrl == null ? null : CachedNetworkImageProvider(user.avatarUrl!),
-              child: Icon(user.isProvider ? Icons.storefront_outlined : Icons.person_outline,
-                  color: scheme.onPrimaryContainer, size: 28),
+            AppAvatar(
+              name: user.title,
+              url: user.avatarUrl,
+              size: 60,
+              fallbackIcon: user.isProvider ? Icons.storefront_outlined : Icons.person_outline,
             ),
             const SizedBox(width: 14),
             Expanded(

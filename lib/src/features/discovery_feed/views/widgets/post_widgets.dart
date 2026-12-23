@@ -1,7 +1,6 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/app_avatar.dart';
 import '../../../shared/authentication/models/profile_model.dart';
 import '../../../shared/authentication/models/user_role.dart';
 
@@ -17,7 +16,7 @@ String postAuthorName(ProfileModel profile) {
   return name.isNotEmpty ? name : (business.isNotEmpty ? business : postAuthorFallbackName);
 }
 
-/// Round profile photo, or the author's initial when they have none.
+/// A post author's round profile photo, or their initials.
 class PostAuthorAvatar extends StatelessWidget {
   const PostAuthorAvatar({super.key, required this.profile, required this.radius});
 
@@ -27,26 +26,11 @@ class PostAuthorAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = context.colorScheme;
     final profile = this.profile;
-    final url = profile?.profilePic;
-    if (profile == null) {
-      return CircleAvatar(
-        radius: radius,
-        backgroundColor: scheme.onSurface.withValues(alpha: 0.08),
-        child: Icon(Icons.person_rounded, size: radius, color: scheme.onSurface.withValues(alpha: 0.4)),
-      );
-    }
-    return CircleAvatar(
-      radius: radius,
-      backgroundColor: scheme.primary,
-      backgroundImage: url != null ? CachedNetworkImageProvider(url) : null,
-      child: url == null
-          ? Text(
-              postAuthorName(profile).characters.first.toUpperCase(),
-              style: TextStyle(fontSize: radius * 0.8, fontWeight: FontWeight.w700, color: scheme.onPrimary),
-            )
-          : null,
+    return AppAvatar(
+      name: profile == null ? '' : postAuthorName(profile),
+      url: profile?.profilePic,
+      size: radius * 2,
     );
   }
 }

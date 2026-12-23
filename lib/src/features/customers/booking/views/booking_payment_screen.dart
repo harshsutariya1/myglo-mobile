@@ -173,7 +173,7 @@ class BookingPaymentScreen extends ConsumerWidget {
           message: failure.message,
           action: 'View my bookings',
         );
-        if (go && context.mounted) context.goNamed(AppRoute.bookings.name);
+        if (go && context.mounted) leaveBookingFlowForBookings(context);
       case BookingFailureCode.paymentMethodUnavailable || BookingFailureCode.cardTooFarAhead:
         await _explain(
           context,
@@ -244,7 +244,11 @@ class BookingPaymentScreen extends ConsumerWidget {
                       backgroundColor: scheme.onSurface,
                       foregroundColor: scheme.surface,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                      textStyle: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
+                      textStyle: const TextStyle(
+                        fontFamily: AppTheme.fontFamily,
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                     child: Text(action),
                   ),

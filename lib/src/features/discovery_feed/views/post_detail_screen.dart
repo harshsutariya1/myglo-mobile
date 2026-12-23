@@ -10,6 +10,7 @@ import '../../../core/routing/app_router.dart';
 import '../../../core/sharing/share_links.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/widgets/booking_button.dart';
 import '../../../core/widgets/skeleton/skeletons.dart';
 import '../../../core/widgets/snackbar_utils.dart';
 import '../../customers/provider_profile/views/widgets/provider_action_sheets.dart';
@@ -80,7 +81,7 @@ class PostDetailScreen extends ConsumerWidget {
               SliverToBoxAdapter(child: _MediaCarousel(post: post)),
               SliverToBoxAdapter(child: _EngagementRow(post: post)),
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
                 sliver: SliverList.list(
                   children: [
                     if (post.reviewId != null) ...[
@@ -104,6 +105,11 @@ class PostDetailScreen extends ConsumerWidget {
                     ],
                   ],
                 ),
+              ),
+              // Clears the tab bar or system bar under the post. Read inside
+              // the body, where it's zero when the booking bar takes that space.
+              SliverToBoxAdapter(
+                child: Builder(builder: (context) => SizedBox(height: MediaQuery.paddingOf(context).bottom)),
               ),
             ],
           ),
@@ -156,6 +162,8 @@ class PostDetailScreen extends ConsumerWidget {
   }) {
     return showModalBottomSheet<void>(
       context: context,
+      // Above the tab bar, which would otherwise cover the bottom of the sheet.
+      useRootNavigator: true,
       showDragHandle: true,
       backgroundColor: context.colorScheme.surface,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
@@ -608,7 +616,7 @@ class _CommentsLink extends ConsumerWidget {
           padding: EdgeInsets.zero,
           minimumSize: const Size(0, 40),
           foregroundColor: context.colorScheme.onSurface.withValues(alpha: 0.55),
-          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+          textStyle: const TextStyle(fontFamily: AppTheme.fontFamily, fontSize: 14, fontWeight: FontWeight.w600),
         ),
         child: Text(count == 1 ? 'View 1 comment' : 'View all ${Formatters.compactCount(count)} comments'),
       ),
@@ -759,10 +767,10 @@ class _TaggedServicePill extends ConsumerWidget {
 
     return switch (serviceAsync) {
       AsyncData(:final value?) => Material(
-          color: scheme.primary.withValues(alpha: 0.08),
+          color: scheme.onSurface.withValues(alpha: 0.04),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
-            side: BorderSide(color: scheme.primary.withValues(alpha: 0.3)),
+            side: BorderSide(color: scheme.onSurface.withValues(alpha: 0.1)),
           ),
           child: InkWell(
             onTap: () => onTap(value),
@@ -875,18 +883,13 @@ class _ProviderQuickCard extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          SizedBox(
-            height: 48,
-            child: FilledButton(
+          ConstrainedBox(
+            // Always leaves room for who it is, however large the text.
+            constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.5),
+            child: BookingButton(
+              label: service != null ? 'Book this look' : 'Inquire',
               onPressed: onPrimary,
-              style: FilledButton.styleFrom(
-                backgroundColor: scheme.primary,
-                foregroundColor: scheme.onPrimary,
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-              ),
-              child: Text(service != null ? 'Book this look' : 'Inquire'),
+              height: 48,
             ),
           ),
         ],

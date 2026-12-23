@@ -133,7 +133,7 @@ class CustomerProfileScreen extends ConsumerWidget {
                       },
                     ),
 
-                    const SizedBox(height: 120),
+                    SizedBox(height: 24 + MediaQuery.paddingOf(context).bottom),
                   ],
                 ),
               ),
@@ -204,8 +204,11 @@ class CustomerProfileScreen extends ConsumerWidget {
   }
 
   void _showPostsSheet(BuildContext context, String userId, WidgetRef ref) {
-    showModalBottomSheet(
+    showModalBottomSheet<void>(
       context: context,
+      // Above the tab bar, which would otherwise cover the last posts.
+      useRootNavigator: true,
+      useSafeArea: true,
       isScrollControlled: true,
       backgroundColor: context.colorScheme.surface,
       shape: const RoundedRectangleBorder(
@@ -248,6 +251,7 @@ class CustomerProfileScreen extends ConsumerWidget {
                   ),
                 ),
                 SliverToBoxAdapter(child: _CustomerPostsGrid(userId: userId)),
+                SliverToBoxAdapter(child: SizedBox(height: MediaQuery.paddingOf(context).bottom)),
               ],
             );
           },

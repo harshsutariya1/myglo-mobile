@@ -89,7 +89,13 @@ class _ReplySheetState extends ConsumerState<_ReplySheet> {
     final unchanged = text == (review.reply ?? '');
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(20, 0, 20, 16 + MediaQuery.viewInsetsOf(context).bottom),
+      // Clears the keyboard, or the system navigation bar when it's closed.
+      padding: EdgeInsets.fromLTRB(
+        20,
+        0,
+        20,
+        16 + MediaQuery.viewInsetsOf(context).bottom + MediaQuery.paddingOf(context).bottom,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,

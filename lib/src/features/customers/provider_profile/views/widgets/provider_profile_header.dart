@@ -1,8 +1,9 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../../core/theme/app_theme.dart';
 import '../../../../../core/utils/formatters.dart';
+import '../../../../../core/widgets/app_avatar.dart';
+import '../../../../../core/widgets/booking_button.dart';
 import '../../../../../core/widgets/skeleton/skeletons.dart';
 import '../../../../shared/authentication/models/profile_model.dart';
 import '../../../../shared/reviews/views/widgets/rating_summary.dart';
@@ -63,7 +64,11 @@ class ProviderProfileHeader extends StatelessWidget {
         children: [
           Row(
             children: [
-              _Avatar(name: name, url: profile.profilePic),
+              Semantics(
+                label: '$name profile photo',
+                image: true,
+                child: AppAvatar(name: name, url: profile.profilePic, size: ProviderHeaderMetrics.avatarSize),
+              ),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(
@@ -114,18 +119,10 @@ class ProviderProfileHeader extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: SizedBox(
+                child: BookingButton(
+                  label: 'Book Now',
+                  onPressed: onBookNow,
                   height: ProviderHeaderMetrics.ctaHeight,
-                  child: FilledButton(
-                    onPressed: onBookNow,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: context.colorScheme.primary,
-                      foregroundColor: context.colorScheme.onPrimary,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                      textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-                    ),
-                    child: const Text('Book Now'),
-                  ),
                 ),
               ),
               const SizedBox(width: 12),
@@ -140,7 +137,11 @@ class ProviderProfileHeader extends StatelessWidget {
                       foregroundColor: context.colorScheme.onSurface,
                       side: BorderSide(color: context.colorScheme.onSurface.withValues(alpha: 0.2)),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                      textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                      textStyle: const TextStyle(
+                        fontFamily: AppTheme.fontFamily,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ),
@@ -156,55 +157,6 @@ class ProviderProfileHeader extends StatelessWidget {
     final place = mobileOnly ? 'Mobile service · comes to you' : (address.isNotEmpty ? address : 'Location not provided');
     final distance = distanceKm;
     return distance == null ? place : '${Formatters.distanceKm(distance)} · $place';
-  }
-}
-
-class _Avatar extends StatelessWidget {
-  const _Avatar({required this.name, required this.url});
-
-  final String name;
-  final String? url;
-
-  @override
-  Widget build(BuildContext context) {
-    const size = ProviderHeaderMetrics.avatarSize;
-    final initials = name
-        .split(RegExp(r'\s+'))
-        .where((part) => part.isNotEmpty)
-        .take(2)
-        .map((part) => part[0].toUpperCase())
-        .join();
-    final fallback = Container(
-      color: context.colorScheme.primary,
-      alignment: Alignment.center,
-      child: Text(
-        initials,
-        style: TextStyle(
-          fontSize: 26,
-          fontWeight: FontWeight.w700,
-          color: context.colorScheme.onPrimary,
-        ),
-      ),
-    );
-
-    return Semantics(
-      label: '$name profile photo',
-      image: true,
-      child: ClipOval(
-        child: SizedBox(
-          width: size,
-          height: size,
-          child: url == null
-              ? fallback
-              : CachedNetworkImage(
-                  imageUrl: url!,
-                  fit: BoxFit.cover,
-                  placeholder: (_, _) => const Shimmer(child: SkeletonBox.circle(size: size)),
-                  errorWidget: (_, _, _) => fallback,
-                ),
-        ),
-      ),
-    );
   }
 }
 

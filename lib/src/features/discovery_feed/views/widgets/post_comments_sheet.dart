@@ -5,11 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../core/widgets/app_avatar.dart';
 import '../../../../core/widgets/skeleton/skeletons.dart';
 import '../../../../core/widgets/snackbar_utils.dart';
 import '../../../customers/provider_profile/views/widgets/section_states.dart';
 import '../../../shared/authentication/controllers/user_profile_provider.dart';
-import '../../../shared/bookings/views/widgets/booking_card.dart' show PersonAvatar;
 import '../../../shared/blocking/views/block_user_dialog.dart';
 import '../../../shared/reports/models/report.dart';
 import '../../../shared/reports/views/report_sheet.dart';
@@ -251,7 +251,7 @@ class _CommentTile extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          PersonAvatar(name: comment.authorName, url: comment.authorAvatarUrl, size: 34),
+          AppAvatar(name: comment.authorName, url: comment.authorAvatarUrl, size: 34),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -300,19 +302,29 @@ void main() {
       expect(find.byTooltip('Location: Gold Coast. Change location'), findsOneWidget);
     });
 
-    testWidgets('on a narrow screen the greeting shrinks instead of overflowing', (tester) async {
-      Future<double> greetingSize(double width) async {
+    testWidgets('the whole greeting shows on every phone and text size', (tester) async {
+      // The real font: the default test font hides how wide Mulish Black is.
+      final font = FontLoader(AppTheme.fontFamily)
+        ..addFont(rootBundle.load('assets/fonts/mulish/Mulish-Black.ttf'));
+      await font.load();
+      addTearDown(tester.view.reset);
+
+      Future<Rect> greeting(double width, {double textScale = 1, bool bold = false}) async {
         tester.view.physicalSize = Size(width * 3, 2400);
         tester.view.devicePixelRatio = 3;
         await tester.pumpWidget(
-          MaterialApp(
-            theme: AppTheme.lightTheme,
-            home: Scaffold(
-              body: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: ProviderScope(
-                  overrides: await _overrides(feedNeverLoads: true),
-                  retry: (_, _) => null,
+          ProviderScope(
+            overrides: await _overrides(feedNeverLoads: true),
+            retry: (_, _) => null,
+            child: MaterialApp(
+              theme: AppTheme.lightTheme,
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale), boldText: bold),
+                child: child!,
+              ),
+              home: Scaffold(
+                body: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
                   // Afternoon has the longest greeting.
                   child: HomeHeader(now: DateTime(2026, 10, 30, 14)),
                 ),
@@ -321,34 +333,27 @@ void main() {
           ),
         );
         await tester.pump();
-        expect(tester.takeException(), isNull, reason: 'at ${width}dp');
-        return tester.widget<Text>(find.text('Good afternoon')).style!.fontSize!;
+        final reason = '${width}dp, text ×$textScale';
+        expect(tester.takeException(), isNull, reason: reason);
+        final text = find.text('Good afternoon');
+        // Nothing is cut: the paragraph gets the full width it asks for...
+        final paragraph = tester.renderObject<RenderParagraph>(find.descendant(of: text, matching: find.byType(RichText)));
+        expect(paragraph.didExceedMaxLines, isFalse, reason: reason);
+        expect(paragraph.size.width, greaterThanOrEqualTo(paragraph.getMaxIntrinsicWidth(double.infinity) - 0.5), reason: reason);
+        // ...and, once scaled, stays clear of the buttons.
+        final rect = tester.getRect(text);
+        expect(rect.left, greaterThanOrEqualTo(20), reason: reason);
+        expect(rect.right, lessThanOrEqualTo(tester.getRect(find.byType(HomeLocationButton)).left), reason: reason);
+        return rect;
       }
 
-      addTearDown(tester.view.reset);
-      // Test glyphs are a full em wide, so "wide" has to be wider than any phone.
-      final wide = await greetingSize(800);
-      final narrow = await greetingSize(320);
-      expect(narrow, lessThan(wide));
-      expect(narrow, greaterThanOrEqualTo(HomeHeader.minGreetingFontSize));
-      expect(wide, lessThanOrEqualTo(HomeHeader.maxGreetingFontSize));
-    });
-
-    test('fits the greeting to the space it has', () {
-      const style = TextStyle(fontSize: 30, fontWeight: FontWeight.w900);
-      double fit(double width) => fittingFontSize(
-            'Good afternoon',
-            style: style,
-            maxWidth: width,
-            textScaler: TextScaler.noScaling,
-            min: 22,
-            max: 30,
-          );
-      expect(fit(double.infinity), 30);
-      expect(fit(10000), 30);
-      expect(fit(10), 22);
-      expect(fit(300), inInclusiveRange(22, 30));
-      expect(fit(250), lessThanOrEqualTo(fit(300)));
+      for (final width in [280.0, 320.0, 360.0, 393.0, 412.0, 480.0]) {
+        for (final scale in [1.0, 1.3, 2.0]) {
+          await greeting(width, textScale: scale);
+        }
+      }
+      await greeting(360, bold: true);
+      expect((await greeting(320)).width, lessThan((await greeting(480)).width));
     });
   });
 
@@ -405,6 +410,16 @@ void main() {
   });
 
   group('feed', () {
+    testWidgets('has no category heading or Map text button', (tester) async {
+      await _pumpHome(tester, await _overrides());
+      expect(find.text('Browse by category'), findsNothing);
+      expect(find.text('Map'), findsNothing);
+      // The categories and the ways to the map are still there.
+      expect(find.text('Hair'), findsWidgets);
+      expect(find.byTooltip('Map'), findsOneWidget);
+      expect(find.text('Explore the map'), findsOneWidget);
+    });
+
     testWidgets('shows skeletons instead of a spinner while loading', (tester) async {
       await _pumpHome(tester, await _overrides(feedNeverLoads: true));
       expect(find.byType(NearbyProviderTileSkeleton), findsWidgets);

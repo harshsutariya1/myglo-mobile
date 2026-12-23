@@ -241,7 +241,7 @@ class DiscoverEmptyState extends StatelessWidget {
               minimumSize: const Size(0, 48),
               padding: const EdgeInsets.symmetric(horizontal: 24),
               shape: const StadiumBorder(),
-              textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+              textStyle: const TextStyle(fontFamily: AppTheme.fontFamily, fontSize: 15, fontWeight: FontWeight.w700),
             ),
             child: Text(actionLabel!),
           ),

@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -9,6 +8,7 @@ import 'package:readmore/readmore.dart';
 import '../../../../../core/theme/app_theme.dart';
 import '../../../../../core/routing/app_router.dart';
 import '../../../../../core/sharing/share_links.dart';
+import '../../../../../core/widgets/app_avatar.dart';
 import '../../../../../core/widgets/skeleton/skeletons.dart';
 import '../../../../shared/authentication/controllers/user_profile_provider.dart';
 import '../../../../shared/cover_photos/views/cover_carousel.dart';
@@ -115,7 +115,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   _ProviderServicesList(userId: userId)
                 else
                   _ProviderPostsGrid(userId: userId),
-                const SliverToBoxAdapter(child: SizedBox(height: 100)),
+                SliverToBoxAdapter(child: SizedBox(height: 24 + MediaQuery.paddingOf(context).bottom)),
               ],
             ),
           );
@@ -131,13 +131,6 @@ void _openAddService(BuildContext context) {
 
 void _openCreatePost(BuildContext context) {
   Navigator.push(context, MaterialPageRoute(builder: (_) => const UploadPostScreen()));
-}
-
-String _initialsOf(String name) {
-  final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
-  if (parts.isEmpty) return 'M';
-  if (parts.length > 1) return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
-  return parts[0].substring(0, math.min(2, parts[0].length)).toUpperCase();
 }
 
 /// Cover photo, overlapping identity sheet, stats and quick actions.
@@ -387,41 +380,20 @@ class _ProfileAvatar extends StatelessWidget {
       label: '$name profile photo',
       image: true,
       child: Container(
-        padding: const EdgeInsets.all(3),
+        // White ring where the photo overlaps the cover.
+        padding: const EdgeInsets.all(6),
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [scheme.primary, scheme.secondary, scheme.tertiary],
-          ),
+          color: scheme.surface,
           boxShadow: [
             BoxShadow(
-              color: scheme.primary.withValues(alpha: 0.3),
+              color: scheme.onSurface.withValues(alpha: 0.1),
               blurRadius: 24,
               offset: const Offset(0, 10),
             ),
           ],
         ),
-        child: Container(
-          padding: const EdgeInsets.all(3),
-          decoration: BoxDecoration(color: scheme.surface, shape: BoxShape.circle),
-          child: CircleAvatar(
-            radius: _ProfileMetrics.avatarRadius,
-            backgroundColor: scheme.primary,
-            backgroundImage: url != null ? CachedNetworkImageProvider(url!) : null,
-            child: url == null
-                ? Text(
-                    _initialsOf(name),
-                    style: TextStyle(
-                      fontSize: 32,
-                      color: scheme.onPrimary,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  )
-                : null,
-          ),
-        ),
+        child: AppAvatar(name: name, url: url, size: _ProfileMetrics.avatarRadius * 2),
       ),
     );
   }
@@ -482,7 +454,7 @@ class _ActionButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
     final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(16));
-    const textStyle = TextStyle(fontSize: 15, fontWeight: FontWeight.w700);
+    const textStyle = TextStyle(fontFamily: AppTheme.fontFamily, fontSize: 15, fontWeight: FontWeight.w700);
     final iconWidget = Icon(icon, size: 20);
 
     return SizedBox(
@@ -782,7 +754,7 @@ class _EmptyWithAction extends StatelessWidget {
             foregroundColor: scheme.surface,
             padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-            textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+            textStyle: const TextStyle(fontFamily: AppTheme.fontFamily, fontSize: 15, fontWeight: FontWeight.w700),
           ),
           child: Text(actionLabel),
         ),

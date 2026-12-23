@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import '../../../../../../core/theme/app_theme.dart';
+import '../../../../../../core/widgets/app_avatar.dart';
 import '../../../models/user_role.dart';
 
 class ProfilePictureStep extends StatelessWidget {
@@ -48,9 +49,7 @@ class ProfilePictureStep extends StatelessWidget {
               children: [
                 CircleAvatar(
                   radius: 70,
-                  backgroundColor: context.colorScheme.secondary.withValues(
-                    alpha: 0.2,
-                  ),
+                  backgroundColor: PhotoPlaceholderColors.background(context.colorScheme),
                   backgroundImage: profileImage != null
                       ? FileImage(profileImage!)
                       : null,
@@ -58,7 +57,7 @@ class ProfilePictureStep extends StatelessWidget {
                       ? Icon(
                           Icons.person_outline,
                           size: 60,
-                          color: context.colorScheme.secondary,
+                          color: PhotoPlaceholderColors.foreground(context.colorScheme),
                         )
                       : null,
                 ),

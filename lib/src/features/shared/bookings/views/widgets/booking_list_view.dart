@@ -186,7 +186,7 @@ class _LoadMoreFailed extends StatelessWidget {
             label: const Text('Try again'),
             style: TextButton.styleFrom(
               foregroundColor: scheme.onSurface,
-              textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+              textStyle: const TextStyle(fontFamily: AppTheme.fontFamily, fontSize: 14, fontWeight: FontWeight.w700),
             ),
           ),
         ],
@@ -227,7 +227,7 @@ class BookingsEmptyState extends StatelessWidget {
               minimumSize: const Size(0, 48),
               padding: const EdgeInsets.symmetric(horizontal: 24),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-              textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+              textStyle: const TextStyle(fontFamily: AppTheme.fontFamily, fontSize: 15, fontWeight: FontWeight.w700),
             ),
             child: Text(actionLabel!),
           ),

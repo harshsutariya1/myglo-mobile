@@ -34,6 +34,7 @@ class AccountSettingsScreen extends ConsumerWidget {
         iconTheme: IconThemeData(color: context.colorScheme.onSurface),
       ),
       body: SingleChildScrollView(
+        padding: EdgeInsets.only(bottom: 24 + MediaQuery.paddingOf(context).bottom),
         child: Column(
           children: [
             const SizedBox(height: 16),

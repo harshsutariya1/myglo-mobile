@@ -306,7 +306,7 @@ class _LocationCard extends StatelessWidget {
               foregroundColor: scheme.surface,
               minimumSize: const Size(0, 50),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-              textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+              textStyle: const TextStyle(fontFamily: AppTheme.fontFamily, fontSize: 15, fontWeight: FontWeight.w700),
             ),
             icon: Icon(located ? Icons.edit_location_alt_outlined : Icons.add_location_alt_outlined, size: 19),
             label: Text(located ? 'Change location' : 'Set location'),

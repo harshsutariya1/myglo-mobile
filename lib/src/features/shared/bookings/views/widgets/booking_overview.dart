@@ -5,11 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../../core/platform/calendar_bridge.dart';
 import '../../../../../core/theme/app_theme.dart';
 import '../../../../../core/utils/formatters.dart';
+import '../../../../../core/widgets/app_avatar.dart';
 import '../../../../../core/widgets/snackbar_utils.dart';
 import '../../models/booking.dart';
 import '../../models/booking_enums.dart';
 import '../../models/booking_time.dart';
-import 'booking_card.dart';
 import 'booking_pills.dart';
 import 'booking_summary.dart';
 
@@ -36,7 +36,7 @@ class BookingOverviewCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              PersonAvatar(name: name, url: avatar, size: 46),
+              AppAvatar(name: name, url: avatar, size: 46),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -228,7 +228,7 @@ class AddToCalendarButton extends ConsumerWidget {
         minimumSize: const Size(0, 52),
         side: BorderSide(color: scheme.onSurface.withValues(alpha: 0.18)),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+        textStyle: const TextStyle(fontFamily: AppTheme.fontFamily, fontSize: 15, fontWeight: FontWeight.w700),
       ),
     );
     return expanded ? SizedBox(width: double.infinity, child: button) : button;

@@ -6,10 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../core/widgets/app_avatar.dart';
 import '../../../../core/widgets/skeleton/skeletons.dart';
 import '../../../customers/provider_profile/views/widgets/section_states.dart';
 import '../../../shared/bookings/models/booking_time.dart';
-import '../../../shared/bookings/views/widgets/booking_card.dart' show PersonAvatar;
 import '../controllers/contacts_controllers.dart';
 import '../models/provider_contact.dart';
 import 'widgets/client_contact_sheet.dart';
@@ -292,7 +292,7 @@ class ContactTile extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(20, 12, 14, 12),
           child: Row(
             children: [
-              PersonAvatar(name: contact.displayName, url: contact.avatarUrl, size: 50),
+              AppAvatar(name: contact.displayName, url: contact.avatarUrl, size: 50),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(

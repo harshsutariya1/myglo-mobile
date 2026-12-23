@@ -215,7 +215,11 @@ class _NoticeCard extends StatelessWidget {
                         minimumSize: const Size(0, 40),
                         padding: const EdgeInsets.symmetric(horizontal: 18),
                         shape: const StadiumBorder(),
-                        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                        textStyle: const TextStyle(
+                          fontFamily: AppTheme.fontFamily,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                       child: Text(actionLabel!),
                     ),

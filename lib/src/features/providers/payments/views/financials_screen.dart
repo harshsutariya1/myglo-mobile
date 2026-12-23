@@ -36,7 +36,7 @@ class _FinancialsScreenState extends ConsumerState<FinancialsScreen> {
       body: RefreshIndicator(
         onRefresh: () async => ref.invalidate(providerFinancialsProvider(_month)),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
+          padding: EdgeInsets.fromLTRB(20, 4, 20, 32 + MediaQuery.paddingOf(context).bottom),
           children: [
             Row(
               children: [

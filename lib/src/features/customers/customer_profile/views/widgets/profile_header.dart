@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import '../../../../../core/theme/app_theme.dart';
+import '../../../../../core/widgets/app_avatar.dart';
 
 class ProfileHeader extends StatelessWidget {
   final String displayName;
@@ -29,7 +29,7 @@ class ProfileHeader extends StatelessWidget {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: context.colorScheme.primary.withValues(alpha: 0.1),
+                    color: context.colorScheme.onSurface.withValues(alpha: 0.08),
                     width: 4,
                   ),
                   boxShadow: [
@@ -40,27 +40,7 @@ class ProfileHeader extends StatelessWidget {
                     ),
                   ],
                 ),
-                child: CircleAvatar(
-                  radius: 56,
-                  backgroundColor: context.colorScheme.primary.withValues(
-                    alpha: 0.05,
-                  ),
-                  backgroundImage: profilePicUrl != null
-                      ? CachedNetworkImageProvider(profilePicUrl!)
-                      : null,
-                  child: profilePicUrl == null
-                      ? Text(
-                          displayName.isNotEmpty
-                              ? displayName[0].toUpperCase()
-                              : '?',
-                          style: TextStyle(
-                            fontSize: 40,
-                            color: context.colorScheme.primary,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        )
-                      : null,
-                ),
+                child: AppAvatar(name: displayName, url: profilePicUrl, size: 112),
               ),
             ),
             GestureDetector(

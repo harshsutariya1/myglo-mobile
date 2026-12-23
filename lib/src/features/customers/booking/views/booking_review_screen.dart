@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../core/widgets/app_avatar.dart';
 import '../../../../core/widgets/skeleton/skeletons.dart';
 import '../../../shared/authentication/controllers/user_profile_provider.dart';
 import '../../../shared/bookings/controllers/booking_controllers.dart';
@@ -14,7 +15,6 @@ import '../../../shared/bookings/models/booking_settings.dart';
 import '../../../shared/bookings/models/booking_terms.dart';
 import '../../../shared/bookings/models/booking_time.dart';
 import '../../../shared/bookings/models/cancellation_policy.dart';
-import '../../../shared/bookings/views/widgets/booking_card.dart';
 import '../../../shared/bookings/views/widgets/booking_summary.dart';
 import '../../provider_profile/controllers/public_provider_profile_controller.dart';
 import '../../provider_profile/views/widgets/provider_profile_header.dart';
@@ -120,7 +120,7 @@ class _BookingReviewScreenState extends ConsumerState<BookingReviewScreen> {
                   _SlotStillFree(providerId: _providerId, slot: slot, selection: selection),
                   Row(
                     children: [
-                      PersonAvatar(name: providerDisplayName(provider), url: provider.profilePic, size: 52),
+                      AppAvatar(name: providerDisplayName(provider), url: provider.profilePic, size: 52),
                       const SizedBox(width: 14),
                       Expanded(
                         child: Column(
@@ -163,7 +163,11 @@ class _BookingReviewScreenState extends ConsumerState<BookingReviewScreen> {
                       style: TextButton.styleFrom(
                         foregroundColor: context.colorScheme.secondary,
                         visualDensity: VisualDensity.compact,
-                        textStyle: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+                        textStyle: const TextStyle(
+                          fontFamily: AppTheme.fontFamily,
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                       child: const Text('Edit services'),
                     ),

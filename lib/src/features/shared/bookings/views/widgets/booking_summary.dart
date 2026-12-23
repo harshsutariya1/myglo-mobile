@@ -122,7 +122,7 @@ class BookingDetailRow extends StatelessWidget {
             style: TextButton.styleFrom(
               foregroundColor: scheme.secondary,
               visualDensity: VisualDensity.compact,
-              textStyle: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+              textStyle: const TextStyle(fontFamily: AppTheme.fontFamily, fontSize: 13.5, fontWeight: FontWeight.w700),
             ),
             child: Text(changeLabel),
           ),

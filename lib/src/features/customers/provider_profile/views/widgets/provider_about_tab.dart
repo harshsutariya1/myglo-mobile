@@ -202,7 +202,7 @@ class _ReviewsPreview extends ConsumerWidget {
               minimumSize: const Size(0, 48),
               side: BorderSide(color: scheme.onSurface.withValues(alpha: 0.15)),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-              textStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
+              textStyle: const TextStyle(fontFamily: AppTheme.fontFamily, fontSize: 14.5, fontWeight: FontWeight.w700),
             ),
             child: Text('See all ${summary.count} reviews'),
           ),

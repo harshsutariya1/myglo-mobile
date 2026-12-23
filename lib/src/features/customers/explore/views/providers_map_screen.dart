@@ -572,7 +572,7 @@ class _StatusChip extends StatelessWidget {
             style: TextButton.styleFrom(
               foregroundColor: scheme.secondary,
               visualDensity: VisualDensity.compact,
-              textStyle: const TextStyle(fontWeight: FontWeight.w800),
+              textStyle: const TextStyle(fontFamily: AppTheme.fontFamily, fontWeight: FontWeight.w800),
             ),
             child: const Text('Retry'),
           ),

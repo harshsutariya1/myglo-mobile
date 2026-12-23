@@ -14,3 +14,16 @@ void popBookingFlowTo(BuildContext context, AppRoute step) {
 void pushBookingStep(BuildContext context, AppRoute step, String providerId) {
   context.pushNamed(step.name, pathParameters: {'id': providerId});
 }
+
+/// Leaves the booking flow for the client's Bookings tab.
+///
+/// The flow may have been started from a post or sheet stacked over the tabs.
+/// Those aren't routes the router knows about, so going to a tab would leave
+/// them covering it: close them once the tab is showing.
+void leaveBookingFlowForBookings(BuildContext context) {
+  final navigator = Navigator.of(context, rootNavigator: true);
+  context.goNamed(AppRoute.bookings.name);
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (navigator.mounted) navigator.popUntil((route) => route.settings is Page || route.isFirst);
+  });
+}
