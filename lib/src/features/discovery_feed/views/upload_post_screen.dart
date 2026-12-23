@@ -128,7 +128,7 @@ class _UploadPostScreenState extends ConsumerState<UploadPostScreen> {
 
   void _reorder(int oldIndex, int newIndex) {
     setState(() {
-      if (newIndex > oldIndex) newIndex--;
+      // onReorderItem's newIndex already accounts for removing oldIndex.
       final previewed = _images[_previewIndex];
       _images.insert(newIndex, _images.removeAt(oldIndex));
       _previewIndex = _images.indexOf(previewed);
@@ -364,7 +364,7 @@ class _UploadPostScreenState extends ConsumerState<UploadPostScreen> {
                   previewIndex: _previewIndex,
                   onSelect: (index) => setState(() => _previewIndex = index),
                   onRemove: _removeImage,
-                  onReorder: _reorder,
+                  onReorderItem: _reorder,
                   onAdd: _images.length < AppConfig.postMaxMedia ? _pickImages : null,
                 ),
               ],
@@ -578,7 +578,7 @@ class _ThumbnailStrip extends StatelessWidget {
     required this.previewIndex,
     required this.onSelect,
     required this.onRemove,
-    required this.onReorder,
+    required this.onReorderItem,
     required this.onAdd,
   });
 
@@ -588,7 +588,7 @@ class _ThumbnailStrip extends StatelessWidget {
   final int previewIndex;
   final ValueChanged<int> onSelect;
   final ValueChanged<int> onRemove;
-  final ReorderCallback onReorder;
+  final ReorderCallback onReorderItem;
   final VoidCallback? onAdd;
 
   @override
@@ -601,7 +601,7 @@ class _ThumbnailStrip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 20),
         buildDefaultDragHandles: false,
         itemCount: images.length,
-        onReorder: onReorder,
+        onReorderItem: onReorderItem,
         proxyDecorator: (child, _, _) => Material(color: Colors.transparent, child: child),
         footer: onAdd == null
             ? null

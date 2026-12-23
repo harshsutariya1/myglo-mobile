@@ -234,12 +234,10 @@ class _CoverPhotosScreenState extends ConsumerState<CoverPhotosScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 20),
             sliver: SliverReorderableList(
               itemCount: slots.length,
-              onReorder: (from, to) async {
-                // ReorderableList reports the destination as if the item
-                // were still in place.
-                final target = to > from ? to - 1 : to;
+              onReorderItem: (from, to) async {
+                // onReorderItem's target index already accounts for the removed item.
                 HapticFeedback.selectionClick();
-                _report(await _controller.reorder(from, target));
+                _report(await _controller.reorder(from, to));
               },
               proxyDecorator: (child, _, _) => Material(
                 color: Colors.transparent,
