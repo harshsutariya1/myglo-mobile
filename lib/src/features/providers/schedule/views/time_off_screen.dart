@@ -82,12 +82,6 @@ class TimeOffScreen extends ConsumerWidget {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
           children: [
-            Text(
-              "Block out holidays, appointments and days off. Clients can't book these times. "
-              'Times are in ${BookingTime.label(timeZone)}.',
-              style: TextStyle(fontSize: 14, height: 1.45, color: scheme.onSurface.withValues(alpha: 0.65)),
-            ),
-            const SizedBox(height: 18),
             if (blocks == null && async.hasError)
               SectionErrorView(
                 title: "Time off didn't load",

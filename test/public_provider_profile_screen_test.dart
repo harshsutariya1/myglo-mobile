@@ -250,7 +250,7 @@ void main() {
 
     await tester.tap(find.text('About'));
     await tester.pump();
-    await tester.scrollUntilVisible(find.text('Times in Gold Coast time (AEST)'), 200);
+    await tester.scrollUntilVisible(find.text('Sunday'), 200);
 
     expect(find.text('Hours not listed yet'), findsNothing);
     expect(find.text('Monday'), findsOneWidget);

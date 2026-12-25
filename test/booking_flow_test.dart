@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -99,6 +101,7 @@ class _FakeCardCheckout implements CardCheckoutRepository {
   final abandoned = <String>[];
   bool hold = false;
   Object? failure;
+  Object? syncFailure;
 
   @override
   Future<CardCheckoutSession> start(String bookingId) async {
@@ -108,7 +111,10 @@ class _FakeCardCheckout implements CardCheckoutRepository {
   }
 
   @override
-  Future<void> sync(String bookingId) async => synced.add(bookingId);
+  Future<void> sync(String bookingId) async {
+    if (syncFailure != null) throw syncFailure!;
+    synced.add(bookingId);
+  }
 
   @override
   Future<void> abandon(String bookingId) async => abandoned.add(bookingId);
@@ -191,6 +197,7 @@ Future<ProviderContainer> _pumpPayment(
             acceptsCash: acceptsCash,
             acceptsCard: true,
             cardReady: takesCard,
+            cancellationFeePercent: 50,
           )),
         ),
         bookingRepositoryProvider.overrideWithValue(repository),
@@ -226,12 +233,13 @@ Future<void> _scrollTo(WidgetTester tester, Finder finder) async {
 
 void main() {
   group('Payment step', () {
-    testWidgets('card is unavailable until the provider can take it; no placeholder methods', (tester) async {
+    testWidgets('offers only the ways to pay the provider takes', (tester) async {
       await _pumpPayment(tester, repository: _FakeBookingRepository());
 
-      expect(find.text('Pay in cash'), findsOneWidget);
-      expect(find.textContaining("doesn't take payment in the app yet"), findsOneWidget);
-      expect(find.text('Unavailable'), findsOneWidget);
+      expect(find.text('Cash'), findsOneWidget);
+      expect(find.textContaining('Card or '), findsNothing);
+      expect(find.text('How would you like to pay?'), findsNothing);
+      expect(find.text('Unavailable'), findsNothing);
       expect(find.text('Coming soon'), findsNothing);
       expect(find.text('Afterpay'), findsNothing);
 
@@ -245,8 +253,10 @@ void main() {
 
       expect(find.widgetWithText(FilledButton, 'Send request'), findsOneWidget);
       expect(find.widgetWithText(FilledButton, 'Confirm booking'), findsNothing);
-      await _scrollTo(tester, find.textContaining('Cash bookings have no booking or cancellation fees.'));
-      await _scrollTo(tester, find.textContaining('Your booking is confirmed once they accept it.'));
+      // The provider's late fee (50%) is for bookings paid in the app.
+      await _scrollTo(tester, find.text('Cancellation policy'));
+      expect(find.textContaining('late-cancellation fee'), findsNothing);
+      expect(find.textContaining('Stripe'), findsNothing);
     });
 
     testWidgets('a provider who approves every booking also receives a request', (tester) async {
@@ -287,6 +297,24 @@ void main() {
       await tester.pumpAndSettle();
       expect(container.read(bookingDraftProvider(_providerId)).slot, isNull);
     });
+
+    testWidgets('losing the connection keeps the same booking for the retry', (tester) async {
+      final repository = _FakeBookingRepository()..failure = const SocketException('Connection reset');
+      final container = await _pumpPayment(tester, repository: repository);
+      final attemptId = container.read(bookingDraftProvider(_providerId)).attemptId;
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Send request'));
+      await tester.pumpAndSettle();
+      // It may have been booked before the connection dropped.
+      expect(container.read(bookingDraftProvider(_providerId).notifier).mayBeBooked, isTrue);
+      expect(find.byType(BookingPaymentScreen), findsOneWidget);
+
+      repository.failure = null;
+      await tester.tap(find.widgetWithText(FilledButton, 'Send request'));
+      await tester.pumpAndSettle();
+      expect(repository.requests.map((r) => r.bookingId), [attemptId, attemptId]);
+      expect(find.text('Confirmation for $attemptId'), findsOneWidget);
+    });
   });
 
   group('Paying in the app', () {
@@ -299,7 +327,8 @@ void main() {
 
       expect(find.widgetWithText(FilledButton, r'Pay $115'), findsOneWidget);
       expect(find.text('Pay now'), findsOneWidget);
-      await _scrollTo(tester, find.text('Secure payment'));
+      // The fee that comes with paying in the app: half of $115.
+      await _scrollTo(tester, find.textContaining(r'late-cancellation fee of $57.50 (50%)'));
       await _scrollTo(tester, find.textContaining('may be processed on either'));
     });
 
@@ -310,14 +339,13 @@ void main() {
 
       expect(find.widgetWithText(FilledButton, r'Hold $115 & send request'), findsOneWidget);
       expect(find.textContaining('charged only if Glow Studio accepts'), findsOneWidget);
-      await _scrollTo(tester, find.text('Nothing is charged until they accept'));
     });
 
     testWidgets('a card-only provider has card chosen for the client', (tester) async {
       await _pumpPayment(tester, repository: _FakeBookingRepository(), takesCard: true, acceptsCash: false);
 
       expect(find.widgetWithText(FilledButton, r'Pay $115'), findsOneWidget);
-      expect(find.text('Glow Studio only takes payment in the app'), findsOneWidget);
+      expect(find.text('Cash'), findsNothing);
     });
 
     testWidgets("appointments beyond the card window can't be paid in the app", (tester) async {
@@ -331,6 +359,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Available for appointments up to 60 days ahead'), findsOneWidget);
+      expect(find.text('Unavailable'), findsOneWidget);
       expect(find.widgetWithText(FilledButton, 'Send request'), findsOneWidget);
     });
 
@@ -378,7 +407,8 @@ void main() {
       final sheet = _FakePaymentSheet(
         const PaymentSheetResult(PaymentSheetOutcome.failed, message: 'Your card was declined.', code: 'card_declined'),
       );
-      await _pumpPayment(tester, repository: _FakeBookingRepository(), takesCard: true, sheet: sheet);
+      final repository = _FakeBookingRepository()..paidStatus = BookingStatus.awaitingPayment;
+      await _pumpPayment(tester, repository: repository, takesCard: true, sheet: sheet);
       await tester.tap(cardTile());
       await tester.pumpAndSettle();
 
@@ -387,6 +417,53 @@ void main() {
 
       await _scrollTo(tester, find.text("Your payment didn't go through"));
       expect(find.textContaining("Your card was declined. You haven't been charged."), findsOneWidget);
+
+      // Choosing cash instead leaves the card's problem behind.
+      await tester.ensureVisible(find.text('Cash'));
+      await tester.tap(find.text('Cash'));
+      await tester.pumpAndSettle();
+      expect(find.text("Your payment didn't go through"), findsNothing);
+      expect(find.widgetWithText(FilledButton, 'Send request'), findsOneWidget);
+    });
+
+    testWidgets('a payment that went through despite an error opens the confirmation', (tester) async {
+      final checkout = _FakeCardCheckout();
+      final container = await _pumpPayment(
+        tester,
+        repository: _FakeBookingRepository(),
+        takesCard: true,
+        checkout: checkout,
+        // The connection dropped after Stripe took the payment.
+        sheet: _FakePaymentSheet(const PaymentSheetResult(PaymentSheetOutcome.failed, message: 'Connection lost.')),
+      );
+      await tester.tap(cardTile());
+      await tester.pumpAndSettle();
+      final attemptId = container.read(bookingDraftProvider(_providerId)).attemptId;
+
+      await tester.tap(find.widgetWithText(FilledButton, r'Pay $115'));
+      await tester.pumpAndSettle();
+
+      expect(checkout.synced, [attemptId]);
+      expect(find.text('Confirmation for $attemptId'), findsOneWidget);
+      expect(checkout.abandoned, isEmpty);
+    });
+
+    testWidgets("a failed payment that can't be checked never claims nothing was charged", (tester) async {
+      await _pumpPayment(
+        tester,
+        repository: _FakeBookingRepository(),
+        takesCard: true,
+        checkout: _FakeCardCheckout()..syncFailure = const SocketException('Offline'),
+        sheet: _FakePaymentSheet(const PaymentSheetResult(PaymentSheetOutcome.failed, message: 'Connection lost.')),
+      );
+      await tester.tap(cardTile());
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, r'Pay $115'));
+      await tester.pumpAndSettle();
+
+      await _scrollTo(tester, find.text("Your payment didn't go through"));
+      expect(find.textContaining("Connection lost. You won't be charged twice if you try again."), findsOneWidget);
+      expect(find.textContaining("You haven't been charged"), findsNothing);
     });
 
     testWidgets('leaving with an unpaid checkout gives it up', (tester) async {

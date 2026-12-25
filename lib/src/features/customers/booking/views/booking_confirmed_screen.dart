@@ -6,14 +6,12 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/skeleton/skeletons.dart';
 import '../../../shared/bookings/controllers/booking_controllers.dart';
 import '../../../shared/bookings/models/booking.dart';
 import '../../../shared/bookings/models/booking_enums.dart';
 import '../../../shared/bookings/views/widgets/booking_overview.dart';
 import '../../../shared/bookings/views/widgets/booking_pills.dart';
-import '../../../shared/bookings/views/widgets/booking_summary.dart';
 import '../../../shared/notifications/push/push_prompt_card.dart';
 import '../../provider_profile/views/widgets/section_states.dart';
 
@@ -100,11 +98,7 @@ class _Confirmation extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
-    final pending = booking.status == BookingStatus.pending;
     final confirming = booking.status == BookingStatus.awaitingPayment;
-    final total = Formatters.audCents(booking.totalCents);
-    final held = booking.paymentStatus == PaymentStatus.authorized;
-    final paid = booking.paymentStatus == PaymentStatus.paid && booking.paidInApp;
     final title = switch (booking.status) {
       BookingStatus.awaitingPayment => 'Confirming your payment',
       BookingStatus.checkoutExpired => 'Payment not completed',
@@ -114,16 +108,13 @@ class _Confirmation extends StatelessWidget {
     };
     final message = switch (booking.status) {
       BookingStatus.awaitingPayment =>
-        "Your bank is confirming the payment. This usually takes a few seconds, and this page updates by itself.",
+        'This usually takes a few seconds.',
       BookingStatus.checkoutExpired =>
-        "The payment didn't go through in time, so nothing was charged and the time was released. "
-            'You can book again from ${booking.providerName}\'s profile.',
+        "The payment didn't go through in time, so nothing was charged and the time was released.",
       BookingStatus.pending =>
-        "${booking.providerName} confirms bookings personally. We'll notify you as soon as they reply. "
-            '${held ? '$total is held on your card, not charged, until they accept.' : 'Your time is held in the meantime.'}',
+        "We'll let you know as soon as ${booking.providerName} replies.",
       BookingStatus.confirmed =>
-        "${booking.providerName} is expecting you.${paid ? ' You paid $total.' : ''} You'll find this booking under "
-            "Bookings, and we'll remind you before your appointment.",
+        "${booking.providerName} is expecting you. We'll remind you before your appointment.",
       _ => 'This booking was updated since you made it. See the latest details below.',
     };
 
@@ -171,15 +162,6 @@ class _Confirmation extends StatelessWidget {
               const SizedBox(height: 14),
               BookingPriceCard(booking: booking),
               if (booking.status.isActive) const PushPromptCard.booking(margin: EdgeInsets.only(top: 14)),
-              if (pending) ...[
-                const SizedBox(height: 14),
-                const BookingNotice(
-                  icon: Icons.notifications_active_outlined,
-                  color: AppTheme.warning,
-                  title: 'Keep an eye on your notifications',
-                  body: "If the provider can't take this time, you'll be told straight away so you can pick another.",
-                ),
-              ],
             ],
           ),
         ),

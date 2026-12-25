@@ -16,6 +16,7 @@ import '../../../shared/bookings/models/booking_enums.dart';
 import '../../../shared/bookings/models/booking_failure.dart';
 import '../../../shared/bookings/models/booking_settings.dart';
 import '../../../shared/bookings/models/booking_terms.dart';
+import '../../../shared/bookings/models/cancellation_policy.dart';
 import '../../../shared/bookings/views/widgets/booking_summary.dart';
 import '../../provider_profile/controllers/public_provider_profile_controller.dart';
 import '../../provider_profile/views/widgets/provider_profile_header.dart';
@@ -112,7 +113,6 @@ class BookingPaymentScreen extends ConsumerWidget {
 
   Future<void> _handleFailure(BuildContext context, WidgetRef ref, BookingFailure failure) async {
     HapticFeedback.heavyImpact();
-    final draftController = ref.read(bookingDraftProvider(providerId).notifier);
     switch (failure.code) {
       case BookingFailureCode.slotUnavailable || BookingFailureCode.tooSoon || BookingFailureCode.tooFarAhead:
         final go = await _explain(
@@ -125,9 +125,10 @@ class BookingPaymentScreen extends ConsumerWidget {
               : failure.message,
           action: 'Choose another time',
         );
-        draftController.clearSlot();
+        if (!context.mounted) return;
+        ref.read(bookingDraftProvider(providerId).notifier).clearSlot();
         ref.invalidate(availableSlotsProvider);
-        if (go && context.mounted) popBookingFlowTo(context, AppRoute.selectDateTime);
+        if (go) popBookingFlowTo(context, AppRoute.selectDateTime);
       case BookingFailureCode.priceChanged || BookingFailureCode.invalidServices:
         final go = await _explain(
           context,
@@ -136,8 +137,9 @@ class BookingPaymentScreen extends ConsumerWidget {
           message: failure.message,
           action: 'Review services',
         );
+        if (!context.mounted) return;
         ref.invalidate(providerServicesProvider(providerId));
-        if (go && context.mounted) popBookingFlowTo(context, AppRoute.selectServices);
+        if (go) popBookingFlowTo(context, AppRoute.selectServices);
       case BookingFailureCode.outsideServiceArea ||
           BookingFailureCode.mobileUnavailable ||
           BookingFailureCode.studioUnavailable ||
@@ -152,10 +154,8 @@ class BookingPaymentScreen extends ConsumerWidget {
         );
         if (go && context.mounted) popBookingFlowTo(context, AppRoute.bookingLocation);
       case BookingFailureCode.phoneInvalid || BookingFailureCode.notesTooLong:
-        if (context.mounted) {
-          context.showAppSnackBar(failure.message, isError: true);
-          popBookingFlowTo(context, AppRoute.bookingReview);
-        }
+        context.showAppSnackBar(failure.message, isError: true);
+        popBookingFlowTo(context, AppRoute.bookingReview);
       case BookingFailureCode.providerNotAccepting || BookingFailureCode.providerNotFound:
         final go = await _explain(
           context,
@@ -182,11 +182,13 @@ class BookingPaymentScreen extends ConsumerWidget {
           message: failure.message,
           action: 'OK',
         );
+        if (!context.mounted) return;
         // The provider's settings may have just changed: refresh them.
         ref.invalidate(bookingSettingsProvider(providerId));
       default:
-        if (context.mounted) context.showAppSnackBar(failure.message, isError: true);
+        context.showAppSnackBar(failure.message, isError: true);
     }
+    if (!context.mounted) return;
     ref.read(checkoutControllerProvider(providerId).notifier).reset();
   }
 
@@ -273,10 +275,11 @@ class BookingPaymentScreen extends ConsumerWidget {
     final checkout = ref.watch(checkoutControllerProvider(providerId));
     final providerName = provider == null ? 'the provider' : providerDisplayName(provider);
     final total = Formatters.audCents(selection.totalCents);
+    final slot = draft.slot;
 
     final choices = PaymentChoices.of(
       settings,
-      startsAt: draft.slot?.startsAt,
+      startsAt: slot?.startsAt,
       cardMaxAdvanceDays: config.cardMaxAdvanceDays,
       now: DateTime.now(),
     );
@@ -289,10 +292,15 @@ class BookingPaymentScreen extends ConsumerWidget {
     }
     final method = draft.paymentMethod;
     final payNow = !method.isCash;
+    final terms = settings == null ? null : BookingTerms.of(settings, method);
+    final cardTerms = settings == null ? null : BookingTerms.of(settings, PaymentMethod.card);
     // Until settings load, assume a request: the server decides either way.
-    final requiresApproval = settings == null || BookingTerms.of(settings, method).requiresApproval;
+    final requiresApproval = terms?.requiresApproval ?? true;
     final ready = selection.isNotEmpty && draft.hasSlot && draft.hasLocation && choices.allows(method);
     final wallet = walletFor(defaultTargetPlatform);
+    // Only what the provider takes is listed. Card stays when the appointment
+    // is too far ahead for it, so the client knows an earlier date would do.
+    final showsCard = choices.card || choices.cardTooFarAhead;
 
     final actionLabel = switch ((payNow, requiresApproval)) {
       (false, _) => 'Send request',
@@ -324,155 +332,81 @@ class BookingPaymentScreen extends ConsumerWidget {
         body: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
           children: [
-            Text(
-              'How would you like to pay?',
-              style: TextStyle(
-                fontSize: 22,
-                height: 1.25,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.3,
-                color: scheme.onSurface,
+            if (showsCard && choices.cash) ...[
+              Text(
+                'How would you like to pay?',
+                style: TextStyle(
+                  fontSize: 22,
+                  height: 1.25,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.3,
+                  color: scheme.onSurface,
+                ),
               ),
-            ),
-            const SizedBox(height: 18),
-            const BookingSectionLabel('Pay now in the app'),
-            PaymentOptionTile(
-              icon: Icons.credit_card_rounded,
-              title: 'Card or ${wallet.label}',
-              subtitle: choices.cardTooFarAhead
-                  ? 'Available for appointments up to ${config.cardMaxAdvanceDays} days ahead'
-                  : !choices.card
-                  ? "$providerName doesn't take payment in the app yet"
-                  : requiresApproval
-                  ? 'Held on your card, charged only if $providerName accepts'
-                  : 'Visa, Mastercard and Amex, paid securely now',
-              selected: payNow,
-              available: choices.card,
-              unavailableLabel: 'Unavailable',
-              onTap: () {
-                if (choices.card) select(PaymentMethod.card);
-              },
-            ),
-            const SizedBox(height: 22),
-            const BookingSectionLabel('Pay at your appointment'),
-            PaymentOptionTile(
-              icon: Icons.payments_outlined,
-              title: 'Pay in cash',
-              subtitle: choices.cash
-                  ? 'Pay $providerName in person when you arrive'
-                  : '$providerName only takes payment in the app',
-              selected: !payNow,
-              available: choices.cash,
-              unavailableLabel: 'Unavailable',
-              onTap: () {
-                if (choices.cash) select(PaymentMethod.cash);
-              },
-            ),
-            if (checkout.paymentMessage != null) ...[
               const SizedBox(height: 18),
-              BookingNotice(
-                icon: Icons.error_outline_rounded,
-                color: AppTheme.destructive,
-                title: "Your payment didn't go through",
-                body: '${checkout.paymentMessage} You haven\'t been charged.',
+            ],
+            if (showsCard) ...[
+              PaymentOptionTile(
+                icon: Icons.credit_card_rounded,
+                title: 'Card or ${wallet.label}',
+                subtitle: choices.cardTooFarAhead
+                    ? 'Available for appointments up to ${config.cardMaxAdvanceDays} days ahead'
+                    : cardTerms?.requiresApproval ?? false
+                    ? 'Held on your card, charged only if $providerName accepts'
+                    : 'Visa, Mastercard and Amex',
+                selected: payNow,
+                available: choices.card,
+                unavailableLabel: 'Unavailable',
+                onTap: () {
+                  if (choices.card) select(PaymentMethod.card);
+                },
+              ),
+              if (choices.cash) const SizedBox(height: 12),
+            ],
+            if (choices.cash)
+              PaymentOptionTile(
+                icon: Icons.payments_outlined,
+                title: 'Cash',
+                subtitle: 'Pay at your appointment',
+                selected: !payNow,
+                onTap: () => select(PaymentMethod.cash),
+              ),
+            if (checkout.paymentMessage case final message? when payNow) ...[
+              const SizedBox(height: 18),
+              Semantics(
+                liveRegion: true,
+                child: BookingNotice(
+                  icon: Icons.error_outline_rounded,
+                  color: AppTheme.destructive,
+                  title: "Your payment didn't go through",
+                  body: message,
+                ),
               ),
             ],
-            const SizedBox(height: 22),
-            _PaymentExplainer(
-              payNow: payNow,
-              requiresApproval: requiresApproval,
-              providerName: providerName,
-              total: total,
-              holdMinutes: config.checkoutHoldMinutes,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              [
-                requiresApproval
-                    ? "By sending this request you agree to $providerName's cancellation policy. "
-                          'Your booking is confirmed once they accept it.'
-                    : "By confirming you agree to $providerName's cancellation policy.",
-                if (payNow)
-                  'Payments are processed by Stripe. If your debit card shows two networks (such as eftpos and Visa), '
-                      'your payment may be processed on either.',
-              ].join(' '),
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12.5, height: 1.45, color: scheme.onSurface.withValues(alpha: 0.5)),
-            ),
+            if (terms != null && slot != null) ...[
+              const SizedBox(height: 22),
+              BookingNotice(
+                icon: Icons.event_available_outlined,
+                title: 'Cancellation policy',
+                body: CancellationPolicy.forBooking(
+                  freeUntilLocal: slot.local.subtract(Duration(hours: terms.cancellationWindowHours)),
+                  windowHours: terms.cancellationWindowHours,
+                  feePercent: terms.cancellationFeePercent,
+                  totalCents: selection.totalCents,
+                ),
+              ),
+            ],
+            if (payNow) ...[
+              const SizedBox(height: 16),
+              Text(
+                'By continuing you agree to this cancellation policy. Payments are processed by Stripe. Debit cards '
+                'with two networks (such as eftpos and Visa) may be processed on either.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12.5, height: 1.45, color: scheme.onSurface.withValues(alpha: 0.5)),
+              ),
+            ],
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// What happens to the client's money with the chosen way to pay.
-class _PaymentExplainer extends StatelessWidget {
-  const _PaymentExplainer({
-    required this.payNow,
-    required this.requiresApproval,
-    required this.providerName,
-    required this.total,
-    required this.holdMinutes,
-  });
-
-  final bool payNow;
-  final bool requiresApproval;
-  final String providerName;
-  final String total;
-  final int holdMinutes;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = context.colorScheme;
-    final (title, body) = switch ((payNow, requiresApproval)) {
-      (false, _) => (
-        'Nothing is charged now',
-        'Your payment shows as pending until you pay $providerName $total in cash on the day. '
-            'Cash bookings have no booking or cancellation fees.',
-      ),
-      (true, true) => (
-        'Nothing is charged until they accept',
-        '$total is held on your card while $providerName looks at your request. If they decline or '
-            "don't reply in time, the hold is released.",
-      ),
-      (true, false) => (
-        'Secure payment',
-        "You'll pay $total now and the time is yours straight away. We hold it for you for $holdMinutes "
-            'minutes while you pay.',
-      ),
-    };
-    return BookingSectionCard(
-      child: Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(color: AppTheme.success.withValues(alpha: 0.12), shape: BoxShape.circle),
-            child: Icon(
-              payNow ? Icons.lock_outline_rounded : Icons.verified_user_outlined,
-              color: AppTheme.success,
-              size: 22,
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: scheme.onSurface),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  body,
-                  style: TextStyle(fontSize: 13.5, height: 1.4, color: scheme.onSurface.withValues(alpha: 0.6)),
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }

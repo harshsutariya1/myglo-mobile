@@ -8,7 +8,6 @@ import '../../../../core/widgets/skeleton/skeletons.dart';
 import '../../../../core/widgets/snackbar_utils.dart';
 import '../../../customers/provider_profile/views/widgets/section_states.dart';
 import '../../../shared/bookings/models/booking_failure.dart';
-import '../../../shared/bookings/models/booking_time.dart';
 import '../../../shared/bookings/models/working_hours.dart';
 import '../controllers/provider_schedule_controller.dart';
 import 'widgets/schedule_widgets.dart';
@@ -190,12 +189,6 @@ class _WorkingHoursScreenState extends ConsumerState<WorkingHoursScreen> {
           _ => ListView(
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
               children: [
-                Text(
-                  'Clients can book start times inside these hours. Times are in '
-                  '${BookingTime.label(BookingTime.defaultTimeZone)}.',
-                  style: TextStyle(fontSize: 14, height: 1.45, color: scheme.onSurface.withValues(alpha: 0.65)),
-                ),
-                const SizedBox(height: 14),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,

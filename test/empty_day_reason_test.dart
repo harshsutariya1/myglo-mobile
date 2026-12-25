@@ -51,7 +51,7 @@ void main() {
   test('after closing time today, with the provider clock', () {
     final reason = _explain(now: DateTime.utc(2026, 10, 7, 18, 56));
     expect(reason.title, 'Closed for the rest of today');
-    expect(reason.message, "It's 6:56 pm Gold Coast time (AEST), after today's closing time of 5:00 pm.");
+    expect(reason.message, "It's 6:56 pm, after today's closing time of 5:00 pm.");
   });
 
   test('before closing, but the remaining times fall inside the notice period', () {
@@ -61,7 +61,7 @@ void main() {
     expect(
       reason.message,
       'This provider needs at least 2 hr notice. The latest start that fits your services today is 4:30 pm, '
-      "and it's 2:31 pm Gold Coast time (AEST) now.",
+      "and it's 2:31 pm now.",
     );
   });
 
@@ -75,7 +75,7 @@ void main() {
     expect(reason.title, 'Too late to book today');
     expect(
       reason.message,
-      "The latest start that fits your services today is 4:00 pm, and it's 4:05 pm Gold Coast time (AEST) now.",
+      "The latest start that fits your services today is 4:00 pm, and it's 4:05 pm now.",
     );
   });
 

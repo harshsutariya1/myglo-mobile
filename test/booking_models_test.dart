@@ -117,12 +117,6 @@ void main() {
       expect(BookingTime.instantOf(local, 'Australia/Brisbane'), instant);
       expect(BookingTime.todayIn('Australia/Brisbane', now: instant), DateTime.utc(2026, 10, 8));
     });
-
-    test('labels the zone in plain English', () {
-      expect(BookingTime.label('Australia/Brisbane'), 'Gold Coast time (AEST)');
-      expect(BookingTime.abbreviation('Australia/Sydney', const Duration(hours: 11)), 'AEDT');
-      expect(BookingTime.abbreviation('Asia/Kolkata', const Duration(hours: 5, minutes: 30)), 'UTC+05:30');
-    });
   });
 
   group('BookingFailure', () {
@@ -251,8 +245,7 @@ void main() {
       expect(grouped.keys, [SlotPeriod.morning, SlotPeriod.afternoon, SlotPeriod.evening]);
     });
 
-    test('knows the offset between instant and wall clock', () {
-      expect(slots[1].utcOffset, const Duration(hours: 10));
+    test('ends an appointment on the same wall clock', () {
       expect(slots[1].localEnd(90), DateTime.utc(2026, 10, 8, 11));
     });
   });
@@ -321,7 +314,6 @@ void main() {
       expect(booking.servicesSummary, 'Lash lift, Lash tint');
       expect(booking.lateFeePercent, 50);
       expect(booking.lateFeeCents, 5750);
-      expect(booking.timeZoneLabel, 'Gold Coast time (AEST)');
       expect(paymentStatusLabel(PaymentMethod.cash, booking.paymentStatus), 'Pending (Cash)');
     });
 

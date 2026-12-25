@@ -21,11 +21,13 @@ import 'package:myglo/src/features/customers/home/models/service_cities_reposito
 import 'package:myglo/src/features/customers/home/models/service_city.dart';
 import 'package:myglo/src/features/customers/home/views/home_screen.dart';
 import 'package:myglo/src/features/customers/home/views/welcome_greeting.dart';
+import 'package:myglo/src/features/customers/home/views/widgets/home_categories.dart';
 import 'package:myglo/src/features/customers/home/views/widgets/home_header.dart';
 import 'package:myglo/src/features/customers/home/views/widgets/home_location_picker.dart';
 import 'package:myglo/src/features/customers/home/views/widgets/home_no_salons.dart';
 import 'package:myglo/src/features/customers/home/views/widgets/home_provider_cards.dart';
 import 'package:myglo/src/features/customers/home/views/widgets/next_appointment_card.dart';
+import 'package:myglo/src/features/providers/provider_profiles/models/service_catalog.dart';
 import 'package:myglo/src/features/shared/authentication/controllers/user_profile_provider.dart';
 import 'package:myglo/src/features/shared/authentication/models/profile_model.dart';
 import 'package:myglo/src/features/shared/authentication/models/user_role.dart';
@@ -418,6 +420,35 @@ void main() {
       expect(find.text('Hair'), findsWidgets);
       expect(find.byTooltip('Map'), findsOneWidget);
       expect(find.text('Explore the map'), findsOneWidget);
+    });
+
+    testWidgets('shows every category in two rows without scrolling', (tester) async {
+      await _pumpHome(tester, await _overrides());
+      Offset at(String category) =>
+          tester.getTopLeft(find.descendant(of: find.byType(HomeCategories), matching: find.text(category)));
+      const categories = ServiceCatalog.categorySuggestions;
+      final (first, second) = (categories.take(4), categories.skip(4));
+
+      expect({for (final category in first) at(category).dy}, hasLength(1));
+      expect({for (final category in second) at(category).dy}, hasLength(1));
+      expect(at(second.first).dy, greaterThan(at(first.first).dy));
+      final scrollable = tester.state<ScrollableState>(
+        find.descendant(of: find.byType(HomeCategories), matching: find.byType(Scrollable)),
+      );
+      expect(scrollable.position.maxScrollExtent, 0);
+    });
+
+    testWidgets('large text keeps the two category rows, which then scroll', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      _tallView(tester);
+      await tester.pumpWidget(
+        MaterialApp(theme: AppTheme.lightTheme, home: const Scaffold(body: HomeCategories())),
+      );
+
+      final scrollable = tester.state<ScrollableState>(find.byType(Scrollable));
+      expect(scrollable.position.maxScrollExtent, greaterThan(0));
+      expect(tester.getTopLeft(find.text('Makeup')).dy, greaterThan(tester.getTopLeft(find.text('Hair')).dy));
     });
 
     testWidgets('shows skeletons instead of a spinner while loading', (tester) async {

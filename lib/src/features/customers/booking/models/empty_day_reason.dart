@@ -58,7 +58,7 @@ class EmptyDayReason {
     }
 
     final isToday = day == BookingTime.dateOf(now);
-    final clock = '${Formatters.time(now)} ${BookingTime.label(settings.timeZone)}';
+    final clock = Formatters.time(now);
     final lastClose = ranges.map((range) => range.closesMinutes).reduce(math.max);
     if (isToday && now.hour * 60 + now.minute >= lastClose) {
       return EmptyDayReason(

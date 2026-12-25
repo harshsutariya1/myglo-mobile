@@ -40,8 +40,6 @@ class AvailableSlot {
   /// Wall-clock end for an appointment of [minutes].
   DateTime localEnd(int minutes) => local.add(Duration(minutes: minutes));
 
-  Duration get utcOffset => BookingTime.offsetBetween(startsAt, local);
-
   @override
   bool operator ==(Object other) => other is AvailableSlot && other.startsAt == startsAt;
 

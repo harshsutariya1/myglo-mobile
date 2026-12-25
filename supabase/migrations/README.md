@@ -55,3 +55,4 @@ once.
 | `20261124120000_user_blocking.sql` | 20261124110757 | Applied 2026-11-24. |
 | `20261124130000_admin_account_closure.sql` | 20261124110925 | Applied 2026-11-24. |
 | `20261124140000_platform_fee_free_at_launch.sql` | 20261124111002 | Applied 2026-11-24. |
+| `20261225120000_own_checkout_keeps_its_slot.sql` | 20261225072812 | Applied 2026-12-25. |

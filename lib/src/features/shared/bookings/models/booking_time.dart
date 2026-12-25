@@ -68,40 +68,4 @@ abstract final class BookingTime {
     return DateTime.utc(wallClock.year, wallClock.month, wallClock.day, wallClock.hour, wallClock.minute)
         .subtract(offset);
   }
-
-  /// How far [wallClock] is ahead of the UTC [instant] it represents.
-  static Duration offsetBetween(DateTime instant, DateTime wallClock) => wallClock.difference(instant.toUtc());
-
-  /// Short name for an Australian zone at [offset] (`AEST`, `AEDT`, `ACST`…),
-  /// or `UTC+10:00` style elsewhere.
-  static String abbreviation(String timeZone, Duration offset) {
-    if (timeZone.startsWith('Australia/')) {
-      switch (offset.inMinutes) {
-        case 600:
-          return 'AEST';
-        case 660:
-          return 'AEDT';
-        case 570:
-          return 'ACST';
-        case 630:
-          return 'ACDT';
-        case 480:
-          return 'AWST';
-      }
-    }
-    final sign = offset.isNegative ? '-' : '+';
-    final minutes = offset.inMinutes.abs();
-    return 'UTC$sign${(minutes ~/ 60).toString().padLeft(2, '0')}:${(minutes % 60).toString().padLeft(2, '0')}';
-  }
-
-  /// Plain-English zone name for captions: `Gold Coast time (AEST)`.
-  static String label(String timeZone, {Duration? offset}) {
-    final known = offset ?? _fixedOffsets[timeZone];
-    final abbrev = known == null ? null : abbreviation(timeZone, known);
-    final place = switch (timeZone) {
-      'Australia/Brisbane' => 'Gold Coast',
-      _ => timeZone.split('/').last.replaceAll('_', ' '),
-    };
-    return abbrev == null ? '$place time' : '$place time ($abbrev)';
-  }
 }

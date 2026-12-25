@@ -145,6 +145,15 @@ class StripePaymentSheetGateway implements PaymentSheetGateway {
         message: error.localizedMessage ?? error.message,
         code: error.declineCode ?? error.stripeErrorCode,
       );
+    } catch (e, st) {
+      // The sheet itself broke (setup, the platform channel…), not the card.
+      // Trying again is safe: the server knows whether this was paid.
+      AppLogger.e('Payment sheet could not be shown', tag: _tag, error: e, stackTrace: st);
+      return const PaymentSheetResult(
+        PaymentSheetOutcome.failed,
+        message: "We couldn't open the payment screen. Please try again.",
+        code: 'sheet_unavailable',
+      );
     }
   }
 }

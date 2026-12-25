@@ -51,8 +51,7 @@ abstract final class CancellationPolicy {
     if (windowHours <= 0) return 'You can cancel for free any time before your appointment.';
     final fee = (totalCents * feePercent / 100).round();
     final late = feePercent > 0
-        ? 'After that, a late-cancellation fee of ${Formatters.audCents(fee)} ($feePercent%) applies, '
-            'payable to the provider.'
+        ? 'After that, a late-cancellation fee of ${Formatters.audCents(fee)} ($feePercent%) applies.'
         : "After that, you can still cancel with no fee, but it's recorded as a late cancellation.";
     return 'Free cancellation until ${Formatters.dateTimeShort(freeUntilLocal)}. $late';
   }

@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -6,6 +9,7 @@ import 'package:myglo/src/core/routing/app_router.dart';
 import 'package:myglo/src/core/theme/app_theme.dart';
 import 'package:myglo/src/features/customers/booking/controllers/availability_controller.dart';
 import 'package:myglo/src/features/customers/booking/controllers/booking_draft_controller.dart';
+import 'package:myglo/src/features/customers/booking/controllers/checkout_controller.dart';
 import 'package:myglo/src/features/customers/booking/controllers/service_selection_controller.dart';
 import 'package:myglo/src/features/customers/booking/views/select_date_time_screen.dart';
 import 'package:myglo/src/features/customers/provider_profile/controllers/public_provider_profile_controller.dart';
@@ -15,9 +19,15 @@ import 'package:myglo/src/features/shared/authentication/models/profile_model.da
 import 'package:myglo/src/features/shared/authentication/models/user_role.dart';
 import 'package:myglo/src/features/shared/bookings/controllers/booking_controllers.dart';
 import 'package:myglo/src/features/shared/bookings/models/available_slot.dart';
+import 'package:myglo/src/features/shared/bookings/models/booking.dart';
+import 'package:myglo/src/features/shared/bookings/models/booking_enums.dart';
+import 'package:myglo/src/features/shared/bookings/models/booking_failure.dart';
+import 'package:myglo/src/features/shared/bookings/models/booking_repository.dart';
 import 'package:myglo/src/features/shared/bookings/models/booking_settings.dart';
 import 'package:myglo/src/features/shared/bookings/models/booking_time.dart';
 import 'package:myglo/src/features/shared/bookings/models/working_hours.dart';
+
+import 'support/booking_fixtures.dart';
 
 const _providerId = 'prov-1';
 const _nextStep = 'Location step';
@@ -38,7 +48,26 @@ class _Availability {
       );
 }
 
-Future<ProviderContainer> _pump(WidgetTester tester, _Availability availability) async {
+/// Answers `create_booking` only when the test says so.
+class _SlowBookingRepository implements BookingRepository {
+  final reply = Completer<Booking>();
+  String? bookingId;
+
+  @override
+  Future<Booking> createBooking(BookingRequest request) {
+    bookingId = request.bookingId;
+    return reply.future;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+Future<ProviderContainer> _pump(
+  WidgetTester tester,
+  _Availability availability, {
+  BookingRepository? bookings,
+}) async {
   // A phone screen (390 × 844), so the times sit where they would on a device.
   tester.view.physicalSize = const Size(1170, 2532);
   tester.view.devicePixelRatio = 3;
@@ -90,15 +119,11 @@ Future<ProviderContainer> _pump(WidgetTester tester, _Availability availability)
           ]),
         ),
         availableSlotsProvider.overrideWith((ref, request) async => availability.serve(request)),
+        if (bookings != null) bookingRepositoryProvider.overrideWithValue(bookings),
       ],
       child: MaterialApp.router(
         theme: AppTheme.lightTheme,
         routerConfig: router,
-        // Keeps the live-availability dot still so frames settle.
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(disableAnimations: true),
-          child: child!,
-        ),
       ),
     ),
   );
@@ -151,5 +176,77 @@ void main() {
     expect(find.text(slotTakenMessage), findsOneWidget);
     expect(find.text('9:30 am'), findsNothing);
     expect(find.text('Pick a time'), findsOneWidget);
+  });
+
+  group("the client's own booking taking the time", () {
+    // The payment step sits on top of this screen, which stays alive and sees
+    // the provider's times change when the booking is made.
+    Future<(ProviderContainer, Future<Booking?>)> sendRequest(
+      WidgetTester tester,
+      _Availability availability,
+      _SlowBookingRepository bookings,
+    ) async {
+      final container = await _pump(tester, availability, bookings: bookings);
+      await tester.tap(find.text('9:30 am'));
+      await tester.pumpAndSettle();
+      final checkout = container.listen(checkoutControllerProvider(_providerId), (_, _) {});
+      addTearDown(checkout.close);
+      container.read(bookingDraftProvider(_providerId).notifier).selectLocation(BookingLocationType.studio);
+      final result = container.read(checkoutControllerProvider(_providerId).notifier).submit(
+            selection: container.read(serviceSelectionProvider(_providerId)),
+            draft: container.read(bookingDraftProvider(_providerId)),
+            phone: '0412345678',
+          );
+      // The server booked 9:30 and the live signal arrives before its reply.
+      availability.slots = [_tomorrowAt(9), _tomorrowAt(14)];
+      container.invalidate(availableSlotsProvider);
+      await tester.pumpAndSettle();
+      return (container, result);
+    }
+
+    testWidgets("isn't reported as someone else having taken it", (tester) async {
+      final bookings = _SlowBookingRepository();
+      final (container, result) = await sendRequest(tester, _Availability(), bookings);
+      final draft = container.read(bookingDraftProvider(_providerId));
+      expect(draft.slot, _tomorrowAt(9, 30));
+      expect(draft.attemptId, bookings.bookingId);
+      expect(find.text(slotTakenMessage), findsNothing);
+
+      // Nor once it's booked, while the confirmation is opening.
+      bookings.reply.complete(sampleBooking(id: bookings.bookingId!, status: BookingStatus.pending));
+      expect((await result)?.id, bookings.bookingId);
+      container.invalidate(availableSlotsProvider);
+      await tester.pumpAndSettle();
+      expect(container.read(bookingDraftProvider(_providerId)).slot, _tomorrowAt(9, 30));
+      expect(find.text(slotTakenMessage), findsNothing);
+    });
+
+    testWidgets('keeps the attempt when the reply never came back', (tester) async {
+      final bookings = _SlowBookingRepository();
+      final (container, result) = await sendRequest(tester, _Availability(), bookings);
+      bookings.reply.completeError(const SocketException('Connection reset'));
+      expect(await result, isNull);
+      container.read(checkoutControllerProvider(_providerId).notifier).reset();
+
+      container.invalidate(availableSlotsProvider);
+      await tester.pumpAndSettle();
+      // Sending it again returns the same booking rather than making another.
+      expect(container.read(bookingDraftProvider(_providerId)).attemptId, bookings.bookingId);
+      expect(find.text(slotTakenMessage), findsNothing);
+    });
+
+    testWidgets('still warns once the server has refused the booking', (tester) async {
+      final availability = _Availability();
+      final bookings = _SlowBookingRepository();
+      final (container, result) = await sendRequest(tester, availability, bookings);
+      bookings.reply.completeError(const BookingFailure(BookingFailureCode.phoneInvalid));
+      expect(await result, isNull);
+      container.read(checkoutControllerProvider(_providerId).notifier).reset();
+
+      container.invalidate(availableSlotsProvider);
+      await tester.pumpAndSettle();
+      expect(container.read(bookingDraftProvider(_providerId)).slot, isNull);
+      expect(find.text(slotTakenMessage), findsOneWidget);
+    });
   });
 }

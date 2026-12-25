@@ -23,9 +23,7 @@ soon.
 
 ## 2. Merge the code
 
-- [ ] Review and merge the pull request in **myglo-mobile**
-      (`claude/mobile-app-production-readiness-04lsyh` → `main`). CI runs
-      analyze, the 612 tests and an Edge Function type-check on it.
+- [x] **myglo-mobile**: merged into `main` on 2026-11-24 (pull request 5).
 - [ ] Review and merge the pull request in **myglo-website**
       (→ `master`), so Netlify publishes `/delete-account`.
 

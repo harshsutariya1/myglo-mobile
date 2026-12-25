@@ -224,26 +224,7 @@ class _BookingLocationScreenState extends ConsumerState<BookingLocationScreen> {
           selected: type == BookingLocationType.studio,
           onSelected: () => ref.read(bookingDraftProvider(_providerId).notifier).selectLocation(BookingLocationType.studio),
           disabledReason: studioUsable ? null : "This provider doesn't see clients at a studio",
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              LocationPreview(label: studioAddress, point: provider.location),
-              const SizedBox(height: 12),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.place_outlined, size: 18, color: scheme.secondary),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      studioAddress,
-                      style: TextStyle(fontSize: 14, height: 1.4, fontWeight: FontWeight.w600, color: scheme.onSurface),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
+          child: LocationPreview(label: studioAddress, point: provider.location),
         ),
         const SizedBox(height: 14),
         LocationOptionCard(
@@ -300,7 +281,6 @@ class _BookingLocationScreenState extends ConsumerState<BookingLocationScreen> {
               ),
               const SizedBox(height: 10),
               Text(
-                "We check the address is inside $providerName's travel area before you book. "
                 'Only $providerName sees your address, and only for this booking.',
                 style: TextStyle(fontSize: 12.5, height: 1.4, color: scheme.onSurface.withValues(alpha: 0.5)),
               ),

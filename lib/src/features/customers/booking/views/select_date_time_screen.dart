@@ -8,7 +8,6 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/skeleton/skeletons.dart';
 import '../../../../core/widgets/snackbar_utils.dart';
-import '../../../providers/provider_profiles/views/widgets/settings_widgets.dart' show PulsingDot;
 import '../../../shared/bookings/controllers/booking_controllers.dart';
 import '../../../shared/bookings/models/available_slot.dart';
 import '../../../shared/bookings/models/booking_failure.dart';
@@ -19,6 +18,7 @@ import '../../provider_profile/views/widgets/provider_profile_header.dart';
 import '../../provider_profile/views/widgets/section_states.dart';
 import '../controllers/availability_controller.dart';
 import '../controllers/booking_draft_controller.dart';
+import '../controllers/checkout_controller.dart';
 import '../controllers/service_selection_controller.dart';
 import '../models/empty_day_reason.dart';
 import '../models/service_selection.dart';
@@ -85,6 +85,14 @@ class _SelectDateTimeScreenState extends ConsumerState<SelectDateTimeScreen> {
       _month = DateTime.utc(current.year, current.month + delta);
       _selectedDay = null;
     });
+  }
+
+  /// Whether the client's own booking may be what took the chosen time. This
+  /// screen stays open under the payment step, so it sees that happen.
+  bool get _bookingChosenTime {
+    if (ref.read(bookingDraftProvider(_providerId).notifier).mayBeBooked) return true;
+    final checkout = checkoutControllerProvider(_providerId);
+    return ref.exists(checkout) && ref.read(checkout).handlesSlot;
   }
 
   void _continue() => pushBookingStep(context, AppRoute.bookingLocation, _providerId);
@@ -163,7 +171,8 @@ class _SelectDateTimeScreenState extends ConsumerState<SelectDateTimeScreen> {
         if (chosen != null &&
             !chosen.day.isBefore(request.from) &&
             !chosen.day.isAfter(request.to) &&
-            !loaded.contains(chosen)) {
+            !loaded.contains(chosen) &&
+            !_bookingChosenTime) {
           ref.read(bookingDraftProvider(_providerId).notifier).clearSlot();
           context.showAppSnackBar(slotTakenMessage, isError: true);
         }
@@ -184,7 +193,6 @@ class _SelectDateTimeScreenState extends ConsumerState<SelectDateTimeScreen> {
             ? chosenDayInMonth
             : calendar?.firstDayFrom(request.from));
     final daySlots = selectedDay == null ? const <AvailableSlot>[] : calendar?.on(selectedDay) ?? const [];
-    final offset = daySlots.isNotEmpty ? daySlots.first.utcOffset : null;
 
     return RefreshIndicator(
       color: context.colorScheme.primary,
@@ -222,8 +230,6 @@ class _SelectDateTimeScreenState extends ConsumerState<SelectDateTimeScreen> {
           const SizedBox(height: 22),
           _DayHeader(
             day: selectedDay,
-            timeZone: settings.timeZone,
-            offset: offset,
             count: daySlots.length,
             refreshing: slotsAsync.isLoading && calendar != null,
           ),
@@ -368,58 +374,35 @@ class _SelectionSummary extends StatelessWidget {
 class _DayHeader extends StatelessWidget {
   const _DayHeader({
     required this.day,
-    required this.timeZone,
-    required this.offset,
     required this.count,
     required this.refreshing,
   });
 
   final DateTime? day;
-  final String timeZone;
-  final Duration? offset;
   final int count;
   final bool refreshing;
 
   @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
-    final muted = scheme.onSurface.withValues(alpha: 0.55);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return Row(
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Semantics(
-                header: true,
-                child: Text(
-                  day == null ? 'Available times' : Formatters.dateLong(day!),
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: -0.2, color: scheme.onSurface),
-                ),
-              ),
+        Expanded(
+          child: Semantics(
+            header: true,
+            child: Text(
+              day == null ? 'Available times' : Formatters.dateLong(day!),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: -0.2, color: scheme.onSurface),
             ),
-            if (refreshing)
-              SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2, color: scheme.primary))
-            else if (count > 0)
-              Text(
-                count == 1 ? '1 time' : '$count times',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: muted),
-              ),
-          ],
+          ),
         ),
-        const SizedBox(height: 4),
-        Row(
-          children: [
-            const PulsingDot(color: AppTheme.success, size: 6),
-            const SizedBox(width: 4),
-            Flexible(
-              child: Text(
-                'Live availability · times in ${BookingTime.label(timeZone, offset: offset)}',
-                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: muted),
-              ),
-            ),
-          ],
-        ),
+        if (refreshing)
+          SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2, color: scheme.primary))
+        else if (count > 0)
+          Text(
+            count == 1 ? '1 time' : '$count times',
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: scheme.onSurface.withValues(alpha: 0.55)),
+          ),
       ],
     );
   }

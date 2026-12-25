@@ -149,12 +149,6 @@ abstract class Booking with _$Booking {
     return parts.isEmpty ? null : parts.join(' · ');
   }
 
-  /// The provider's UTC offset at the time of the appointment.
-  Duration get utcOffset => BookingTime.offsetBetween(startsAt, startsAtLocal);
-
-  /// `Gold Coast time (AEST)`.
-  String get timeZoneLabel => BookingTime.label(timeZone, offset: utcOffset);
-
   /// Hasn't finished yet and still holds the provider's time.
   bool isUpcoming(DateTime now) => status.isActive && endsAt.isAfter(now);
 

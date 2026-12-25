@@ -25,7 +25,10 @@ Server pieces:
 
 1. **Checkout.** The client picks "Card or Apple Pay / Google Pay". `create_booking`
    makes the booking `awaiting_payment`: it holds the time for
-   `checkout_hold_minutes` (15) and the provider can't see it yet.
+   `checkout_hold_minutes` (15) and the provider can't see it yet. Everyone
+   else sees the time as taken; the client still sees it as free, so their
+   own checkout is never reported to them as a clash
+   (`supabase/tests/own_checkout_slot.sql`).
 2. **Payment sheet.** `payments` creates a PaymentIntent for the amount the
    database set (cards only; Apple Pay and Google Pay are card payments).
    Instant bookings are charged straight away. Bookings that need the
@@ -36,6 +39,9 @@ Server pieces:
      by `respond_by`. That's the earliest of the appointment start,
      `card_request_response_hours` (144) after the hold, and 2 hours
      before the hold on the card lapses.
+   If the payment sheet reports a failure, the app checks with Stripe (the
+   sync call) before saying so: a connection lost at the wrong moment can
+   look like a failed payment that did go through.
 4. **The provider answers.** Accepting captures the hold; declining, or not
    answering in time, releases it. Both run as background jobs.
 5. **Unfinished checkouts** close when the hold on the time runs out. The

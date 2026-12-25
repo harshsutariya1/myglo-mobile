@@ -186,7 +186,6 @@ class _BookingRulesSectionState extends ConsumerState<BookingRulesSection> {
 
     return SettingsSection(
       title: 'Availability & bookings',
-      footer: 'Times are in ${BookingTime.label(timeZone)}. Queensland has no daylight saving.',
       children: [
         SettingsTile(
           icon: Icons.schedule_rounded,

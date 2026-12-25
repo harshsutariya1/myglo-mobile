@@ -113,7 +113,7 @@ class HomeScreen extends ConsumerWidget {
                       CityPlace(:final city) => 'Salons ${city.placePhrase}',
                       _ => 'Near you',
                     },
-                    subtitle: value.showDistance ? 'Closest first' : 'Salons and independent stylists',
+                    subtitle: value.showDistance ? 'Closest first' : null,
                   ),
                   if (value.locationUnavailable) ...[
                     const SizedBox(height: 12),

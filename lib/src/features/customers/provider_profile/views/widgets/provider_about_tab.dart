@@ -309,7 +309,7 @@ class _WeekCard extends StatelessWidget {
     final scheme = context.colorScheme;
     final today = BookingTime.todayIn(timeZone).weekday;
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: scheme.onSurface.withValues(alpha: 0.1)),
@@ -319,23 +319,6 @@ class _WeekCard extends StatelessWidget {
         children: [
           for (var weekday = 1; weekday <= 7; weekday++)
             _DayRow(weekday: weekday, ranges: schedule.on(weekday), isToday: weekday == today),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Icon(Icons.public_rounded, size: 15, color: scheme.onSurface.withValues(alpha: 0.5)),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  'Times in ${BookingTime.label(timeZone)}',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: scheme.onSurface.withValues(alpha: 0.55),
-                  ),
-                ),
-              ),
-            ],
-          ),
         ],
       ),
     );

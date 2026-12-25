@@ -73,7 +73,7 @@ class BookingOverviewCard extends StatelessWidget {
           BookingDetailRow(
             icon: Icons.calendar_today_rounded,
             title: Formatters.dateLong(booking.startsAtLocal, currentYear: year),
-            subtitle: '${Formatters.timeRange(booking.startsAtLocal, booking.endsAtLocal)} · ${booking.timeZoneLabel}',
+            subtitle: Formatters.timeRange(booking.startsAtLocal, booking.endsAtLocal),
           ),
           divider,
           BookingDetailRow(
@@ -120,16 +120,14 @@ class BookingPriceCard extends StatelessWidget {
     final cash = booking.paymentMethod == PaymentMethod.cash;
     final card = booking.cardSummary;
     final refunded = Formatters.audCents(booking.amountRefundedCents);
+    // Cash needs no note: the payment pill already says it's due or paid.
     final note = switch (booking.paymentStatus) {
-      PaymentStatus.pending when cash =>
-        forProvider ? 'To collect in cash at the appointment.' : 'Pay in cash at your appointment.',
       PaymentStatus.requiresPayment => forProvider ? null : 'Not paid yet.',
       PaymentStatus.authorized when booking.status == BookingStatus.confirmed => 'Being charged now.',
       PaymentStatus.authorized => forProvider
           ? 'Held on the client\'s card. Charged when you accept.'
           : 'Held on your card${card == null ? '' : ' ($card)'}, not charged until ${booking.providerName} accepts.',
-      PaymentStatus.paid when cash => 'Paid in cash.',
-      PaymentStatus.paid => 'Paid in the app${card == null ? '' : ' · $card'}.',
+      PaymentStatus.paid when !cash => 'Paid in the app${card == null ? '' : ' · $card'}.',
       PaymentStatus.partiallyRefunded => 'Paid in the app. $refunded refunded.',
       PaymentStatus.refunded => '$refunded refunded${forProvider ? ' to the client' : ' to your card'}.',
       PaymentStatus.voided => booking.paidInApp ? 'Nothing charged.' : 'Nothing to pay.',

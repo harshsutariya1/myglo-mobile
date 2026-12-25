@@ -27,6 +27,9 @@ enum CheckoutStage {
 
   /// Paid; waiting for the payment to reach the booking.
   confirming,
+
+  /// Booked; the funnel is about to make way for the confirmation.
+  placed,
 }
 
 class CheckoutState {
@@ -42,6 +45,12 @@ class CheckoutState {
   final String? paymentMessage;
 
   bool get busy => stage != CheckoutStage.idle;
+
+  /// Whether the payment step is dealing with the chosen time: booking it,
+  /// or explaining why it couldn't. Booking a time takes it off the
+  /// provider's free times, so the earlier steps mustn't read that as someone
+  /// else having taken it.
+  bool get handlesSlot => busy || failure != null;
 }
 
 /// Places the booking for one provider's funnel.
@@ -106,35 +115,58 @@ class CheckoutController extends Notifier<CheckoutState> {
 
     state = const CheckoutState(stage: CheckoutStage.placing);
     try {
-      var booking = await _bookings.createBooking(_request(selection, draft, phone));
+      var booking = await _create(_request(selection, draft, phone));
+      if (!ref.mounted) return null;
       if (booking.status == BookingStatus.checkoutExpired) {
         // This attempt's checkout ran out (or was given up) earlier: start a
         // new one with the same choices.
         final renewed = _renewAttempt();
-        booking = await _bookings.createBooking(_request(selection, renewed, phone));
+        booking = await _create(_request(selection, renewed, phone));
+        if (!ref.mounted) return null;
       }
-      if (!ref.mounted) return null;
+      // The server closed any earlier unpaid checkout to make this booking.
+      _openCheckoutId = null;
       if (booking.paymentMethod.isCash) {
-        state = const CheckoutState();
+        state = const CheckoutState(stage: CheckoutStage.placed);
         return booking;
       }
       return await _payByCard(booking, totalCents: selection.totalCents);
     } catch (e) {
+      if (!ref.mounted) return null;
       final failure = BookingFailure.from(e);
       if (failure.code == BookingFailureCode.checkoutExpired) {
         _openCheckoutId = null;
         _renewAttempt();
       }
-      if (ref.mounted) state = CheckoutState(failure: failure);
+      state = CheckoutState(failure: failure);
       return null;
     }
+  }
+
+  /// Creates the booking, noting on the draft when the server never said
+  /// whether it did: the attempt may be booked after all, so it's kept for
+  /// the retry, which gets the same booking back instead of a second one.
+  Future<Booking> _create(BookingRequest request) async {
+    try {
+      final booking = await _bookings.createBooking(request);
+      _setUnanswered(null);
+      return booking;
+    } catch (e) {
+      final code = BookingFailure.from(e).code;
+      final unanswered = code == BookingFailureCode.offline || code == BookingFailureCode.unknown;
+      _setUnanswered(unanswered ? request.bookingId : null);
+      rethrow;
+    }
+  }
+
+  void _setUnanswered(String? attemptId) {
+    if (ref.mounted) ref.read(bookingDraftProvider(providerId).notifier).unansweredAttemptId = attemptId;
   }
 
   Future<Booking?> _payByCard(Booking booking, {required int totalCents}) async {
     if (booking.status != BookingStatus.awaitingPayment) {
       // Paid on an earlier try.
-      _openCheckoutId = null;
-      state = const CheckoutState();
+      state = const CheckoutState(stage: CheckoutStage.placed);
       return booking;
     }
     _openCheckoutId = booking.id;
@@ -162,8 +194,19 @@ class CheckoutController extends Notifier<CheckoutState> {
           return null;
         case PaymentSheetOutcome.failed:
           AppLogger.w('Card payment for ${booking.id} failed: ${result.code ?? 'no code'}', tag: _tag);
+          state = const CheckoutState(stage: CheckoutStage.confirming);
+          final latest = await _afterFailure(booking);
+          if (!ref.mounted) return null;
+          if (latest != null && latest.status.isActive) {
+            _openCheckoutId = null;
+            state = const CheckoutState(stage: CheckoutStage.placed);
+            return latest;
+          }
           state = CheckoutState(
-            paymentMessage: result.message ?? "Your payment didn't go through. Please try again or use another card.",
+            paymentMessage: [
+              result.message ?? 'Please try again or use another card.',
+              latest == null ? "You won't be charged twice if you try again." : "You haven't been charged.",
+            ].join(' '),
           );
           return null;
         case PaymentSheetOutcome.completed:
@@ -174,8 +217,21 @@ class CheckoutController extends Notifier<CheckoutState> {
     _openCheckoutId = null;
     state = const CheckoutState(stage: CheckoutStage.confirming);
     final confirmed = await _awaitPaymentOutcome(booking);
-    if (ref.mounted) state = const CheckoutState();
+    if (ref.mounted) state = const CheckoutState(stage: CheckoutStage.placed);
     return confirmed;
+  }
+
+  /// The booking after the sheet reported a failure, checked with Stripe:
+  /// losing the connection at the wrong moment looks like a failed payment
+  /// even when it went through. Null when that can't be checked either.
+  Future<Booking?> _afterFailure(Booking booking) async {
+    try {
+      await _checkout.sync(booking.id);
+      return await _bookings.getBooking(booking.id);
+    } catch (e) {
+      AppLogger.w('Could not check ${booking.id} after its payment failed', tag: _tag, error: e);
+      return null;
+    }
   }
 
   /// Stripe tells the server through a webhook, usually within a second or

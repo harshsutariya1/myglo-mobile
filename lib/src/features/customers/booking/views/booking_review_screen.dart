@@ -12,9 +12,7 @@ import '../../../shared/bookings/controllers/booking_controllers.dart';
 import '../../../shared/bookings/models/available_slot.dart';
 import '../../../shared/bookings/models/booking_enums.dart';
 import '../../../shared/bookings/models/booking_settings.dart';
-import '../../../shared/bookings/models/booking_terms.dart';
 import '../../../shared/bookings/models/booking_time.dart';
-import '../../../shared/bookings/models/cancellation_policy.dart';
 import '../../../shared/bookings/views/widgets/booking_summary.dart';
 import '../../provider_profile/controllers/public_provider_profile_controller.dart';
 import '../../provider_profile/views/widgets/provider_profile_header.dart';
@@ -96,7 +94,6 @@ class _BookingReviewScreenState extends ConsumerState<BookingReviewScreen> {
     final provider = ref.watch(publicProviderProfileProvider(_providerId)).value;
     final slot = draft.slot;
     final ready = selection.isNotEmpty && slot != null && draft.hasLocation && settings != null && provider != null;
-    final terms = settings == null ? null : BookingTerms.of(settings, draft.paymentMethod);
 
     return BookingFlowScaffold(
       step: BookingStep.review,
@@ -123,23 +120,9 @@ class _BookingReviewScreenState extends ConsumerState<BookingReviewScreen> {
                       AppAvatar(name: providerDisplayName(provider), url: provider.profilePic, size: 52),
                       const SizedBox(width: 14),
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              providerDisplayName(provider),
-                              style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: context.colorScheme.onSurface),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              terms!.requiresApproval ? 'Confirms requests personally' : 'Instant confirmation',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: terms.requiresApproval ? AppTheme.warning : AppTheme.success,
-                              ),
-                            ),
-                          ],
+                        child: Text(
+                          providerDisplayName(provider),
+                          style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: context.colorScheme.onSurface),
                         ),
                       ),
                     ],
@@ -183,7 +166,6 @@ class _BookingReviewScreenState extends ConsumerState<BookingReviewScreen> {
                           ),
                       ],
                       totalCents: selection.totalCents,
-                      footnote: 'Prices are set by ${providerDisplayName(provider)} in AUD. You pay at your appointment.',
                     ),
                   ),
                   const SizedBox(height: 22),
@@ -216,35 +198,12 @@ class _BookingReviewScreenState extends ConsumerState<BookingReviewScreen> {
                           textCapitalization: TextCapitalization.sentences,
                           decoration: _inputDecoration(
                             context,
-                            label: 'Notes for ${providerDisplayName(provider)} (optional)',
+                            label: 'Notes (optional)',
                             hint: 'Allergies, preferences, anything they should know',
                             icon: Icons.edit_note_rounded,
                           ),
                         ),
                       ],
-                    ),
-                  ),
-                  const SizedBox(height: 22),
-                  if (terms.requiresApproval) ...[
-                    BookingNotice(
-                      icon: Icons.hourglass_top_rounded,
-                      color: AppTheme.warning,
-                      title: 'This is a booking request',
-                      body:
-                          '${draft.paymentMethod.isCash ? "You're paying in cash, so ${providerDisplayName(provider)} confirms "
-                              'this booking personally' : '${providerDisplayName(provider)} confirms each booking personally'}. '
-                          "Your time is held while they review it, and we'll let you know as soon as they respond.",
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                  BookingNotice(
-                    icon: Icons.event_available_outlined,
-                    title: 'Cancellation policy',
-                    body: CancellationPolicy.forBooking(
-                      freeUntilLocal: slot.local.subtract(Duration(hours: terms.cancellationWindowHours)),
-                      windowHours: terms.cancellationWindowHours,
-                      feePercent: terms.cancellationFeePercent,
-                      totalCents: selection.totalCents,
                     ),
                   ),
                 ],
@@ -314,8 +273,7 @@ class _AppointmentCard extends StatelessWidget {
           BookingDetailRow(
             icon: Icons.calendar_today_rounded,
             title: Formatters.dateLong(slot.local, currentYear: BookingTime.todayIn(settings.timeZone).year),
-            subtitle:
-                '${Formatters.timeRange(slot.local, slot.localEnd(selection.totalMinutes))} · ${BookingTime.label(settings.timeZone, offset: slot.utcOffset)}',
+            subtitle: Formatters.timeRange(slot.local, slot.localEnd(selection.totalMinutes)),
             onChange: onChangeTime,
           ),
           divider,
@@ -359,6 +317,8 @@ class _SlotStillFree extends ConsumerWidget {
     );
     final day = ref.watch(availableSlotsProvider(request)).value;
     if (day == null || day.contains(slot)) return const SizedBox.shrink();
+    // It may be this very booking that took it (see BookingDraftController.mayBeBooked).
+    if (ref.watch(bookingDraftProvider(providerId).notifier).mayBeBooked) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: 18),
       child: Semantics(

@@ -25,6 +25,15 @@ class BookingDraftController extends Notifier<BookingDraft> {
 
   static const Uuid _uuid = Uuid();
 
+  /// An attempt the server never answered (the connection dropped while it
+  /// was sent), so it may be booked after all. Set by the checkout.
+  String? unansweredAttemptId;
+
+  /// Whether the current choices may already be booked. The chosen time is
+  /// kept then even if it's no longer free: it may be taken by this booking,
+  /// and sending it again is safe.
+  bool get mayBeBooked => unansweredAttemptId == state.attemptId;
+
   @override
   BookingDraft build() {
     // Different services mean a different length, so the chosen time may no
