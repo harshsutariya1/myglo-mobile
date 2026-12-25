@@ -5,6 +5,7 @@ import '../../../../core/constants/app_assets.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../shared/authentication/controllers/user_profile_provider.dart';
 import '../../../shared/notifications/views/notification_bell.dart';
+import '../../../shared/professionals/controllers/professionals_controllers.dart';
 import '../../../shared/reviews/controllers/reviews_controllers.dart';
 import '../../payments/controllers/payments_controllers.dart';
 import '../../provider_profiles/controllers/provider_services_controller.dart';
@@ -32,6 +33,7 @@ class BusinessToolsScreen extends ConsumerWidget {
     ref.invalidate(paymentsSetupProvider);
     ref.invalidate(ownWorkingHoursProvider);
     ref.invalidate(ownTimeOffProvider);
+    ref.invalidate(teamProvider);
     try {
       await ref.read(businessStatsProvider.future);
     } catch (_) {

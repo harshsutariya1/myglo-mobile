@@ -22,6 +22,7 @@ import 'package:myglo/src/features/providers/provider_profiles/controllers/provi
 import 'package:myglo/src/features/providers/provider_profiles/models/service_model.dart';
 import 'package:myglo/src/features/providers/schedule/controllers/provider_schedule_controller.dart';
 import 'package:myglo/src/features/providers/schedule/models/time_off.dart';
+import 'package:myglo/src/features/shared/professionals/controllers/professionals_controllers.dart';
 import 'package:myglo/src/features/shared/authentication/controllers/user_profile_provider.dart';
 import 'package:myglo/src/features/shared/authentication/models/profile_model.dart';
 import 'package:myglo/src/features/shared/authentication/models/user_role.dart';
@@ -34,6 +35,8 @@ import 'package:myglo/src/features/shared/reviews/models/review.dart';
 import 'package:myglo/src/features/shared/reviews/models/review_summary.dart';
 import 'package:myglo/src/features/shared/reviews/models/reviews_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'support/professional_fixtures.dart';
 
 final _providerUser = User(
   id: 'prov-1',
@@ -180,6 +183,7 @@ List<Override> _overrides(
       providerServicesProvider('prov-1').overrideWith((ref) async => services ?? [_service]),
       workingHoursProvider.overrideWith((ref, id) async => hours ?? _weekdays),
       ownTimeOffProvider.overrideWith((ref) async => timeOff),
+      teamProvider.overrideWith((ref, id) async => const [olive]),
     ];
 
 /// Hosts the screen in a router with the routes it links to.
@@ -353,6 +357,26 @@ void main() {
       expect(timeOffSummary([later, saturday], timeZone: 'Australia/Brisbane', now: now), 'Next: Sat 14 Nov · 2 planned');
       final current = block('c', DateTime.utc(2026, 11, 1), DateTime.utc(2026, 11, 3, 8));
       expect(timeOffSummary([current], timeZone: 'Australia/Brisbane', now: now), 'Off now, back Tue 3 Nov, 6:00 pm');
+
+      // One professional's time off isn't the salon's.
+      final hers = TimeOffBlock(
+        id: 'd',
+        startsAt: DateTime.utc(2026, 11, 1),
+        endsAt: DateTime.utc(2026, 11, 3, 8),
+        professionalId: mia.id,
+      );
+      expect(
+        timeOffSummary([hers], timeZone: 'Australia/Brisbane', now: now, team: [olive, mia]),
+        'Mia is off now, back Tue 3 Nov, 6:00 pm',
+      );
+    });
+
+    test('the team', () {
+      expect(teamSummary(null), isNull);
+      expect(teamSummary(const [olive]), 'Just you');
+      expect(teamSummary([olive, mia]), '2 professionals');
+      expect(teamSummary([olive, mia, pausedZoe]), '3 professionals · 1 paused');
+      expect(teamSummary(const [pausedZoe]), 'Nobody is taking bookings');
     });
 
     test('booking rules', () {

@@ -56,3 +56,4 @@ once.
 | `20261124130000_admin_account_closure.sql` | 20261124110925 | Applied 2026-11-24. |
 | `20261124140000_platform_fee_free_at_launch.sql` | 20261124111002 | Applied 2026-11-24. |
 | `20261225120000_own_checkout_keeps_its_slot.sql` | 20261225072812 | Applied 2026-12-25. |
+| `20261225140000_professionals.sql` | 20261225084952 | Applied 2026-12-25. See `docs/professionals.md`. |

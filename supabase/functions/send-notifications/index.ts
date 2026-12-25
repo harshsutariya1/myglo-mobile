@@ -50,6 +50,8 @@ interface BookingSummary {
   status: string;
   provider_name: string;
   client_name: string;
+  /** Who does the appointment; null when only one person works there. */
+  professional_name: string | null;
   date: string;
   time_range: string;
   time_zone: string;
@@ -482,6 +484,8 @@ function badgeFor(kind: string, booking: BookingSummary | null): Badge {
         color: '#B91C1C',
         background: '#FEE2E2',
       };
+    case 'booking_updated':
+      return { label: 'Updated', color: '#BE185D', background: '#FCE7F3' };
     case 'booking_expired':
       return { label: 'Expired', color: '#57534E', background: '#F5F5F4' };
     case 'booking_no_show':
@@ -534,6 +538,11 @@ function renderEmail(delivery: Delivery): { subject: string; html: string; text:
 
     rows.push(detailRow(forProvider ? 'Client' : 'Provider', esc(forProvider ? booking.client_name : booking.provider_name)));
     textLines.push(`${forProvider ? 'Client' : 'Provider'}: ${forProvider ? booking.client_name : booking.provider_name}`);
+
+    if (booking.professional_name) {
+      rows.push(detailRow('With', esc(booking.professional_name)));
+      textLines.push(`With: ${booking.professional_name}`);
+    }
 
     const services = booking.services
       .map((s) => `<tr><td style="padding:2px 0;font-size:14px;color:${BRAND.ink};">${esc(s.name)}</td>`

@@ -5,6 +5,7 @@ import '../../../../core/location/geo_point.dart';
 import '../../../../core/realtime/postgres_changes.dart';
 import '../../../../core/utils/app_logger.dart';
 import '../../authentication/models/auth_repository.dart';
+import '../../professionals/models/professional.dart';
 import 'booking.dart';
 import 'booking_enums.dart';
 import 'booking_failure.dart';
@@ -61,6 +62,7 @@ class BookingRequest {
     this.point,
     this.accessNotes,
     this.notes,
+    this.professionalId,
   });
 
   /// Client-generated id that makes the request idempotent.
@@ -77,6 +79,9 @@ class BookingRequest {
   final String? accessNotes;
   final String? notes;
 
+  /// Who the client asked for; null takes anyone who is free.
+  final String? professionalId;
+
   Map<String, dynamic> toRpcParams() => {
         'p_booking_id': bookingId,
         'p_provider_id': providerId,
@@ -91,6 +96,7 @@ class BookingRequest {
         'p_longitude': locationType == BookingLocationType.client ? point?.longitude : null,
         'p_access_notes': _blankToNull(accessNotes),
         'p_client_notes': _blankToNull(notes),
+        'p_professional_id': professionalId,
       };
 
   static String? _blankToNull(String? value) {
@@ -140,12 +146,14 @@ class BookingRepository {
     }
   }
 
-  /// A page of [userId]'s bookings as [party]. Lists are keyset paginated:
-  /// pass the last booking already shown as [after] for the next page.
+  /// A page of [userId]'s bookings as [party], or only those with
+  /// [professionalId]. Lists are keyset paginated: pass the last booking
+  /// already shown as [after] for the next page.
   Future<List<Booking>> listBookings({
     required BookingParty party,
     required String userId,
     required BookingListScope scope,
+    String? professionalId,
     Booking? after,
     int limit = 20,
     DateTime? now,
@@ -155,6 +163,7 @@ class BookingRepository {
     final sw = Stopwatch()..start();
     try {
       var query = _client.from(_view).select().eq(party.column, userId);
+      if (professionalId != null) query = query.eq('professional_id', professionalId);
       switch (scope) {
         case BookingListScope.upcoming:
           query = query.inFilter('status', const ['pending', 'confirmed']).gte('ends_at', nowIso);
@@ -217,18 +226,18 @@ class BookingRepository {
     }
   }
 
-  /// [providerId]'s active bookings overlapping [start, end), e.g. to warn
-  /// before blocking that time off.
+  /// [providerId]'s active bookings overlapping [start, end), or only those
+  /// with [professionalId], e.g. to warn before blocking that time off.
   Future<List<Booking>> activeBookingsBetween({
     required String providerId,
+    String? professionalId,
     required DateTime start,
     required DateTime end,
   }) async {
     try {
-      final rows = await _client
-          .from(_view)
-          .select()
-          .eq('provider_id', providerId)
+      var query = _client.from(_view).select().eq('provider_id', providerId);
+      if (professionalId != null) query = query.eq('professional_id', professionalId);
+      final rows = await query
           .inFilter('status', const ['pending', 'confirmed'])
           .lt('starts_at', end.toUtc().toIso8601String())
           .gt('ends_at', start.toUtc().toIso8601String())
@@ -290,6 +299,23 @@ class BookingRepository {
   Future<Booking> markNoShow(String id) => _act('mark_booking_no_show', id, {'p_booking_id': id});
 
   Future<Booking> recordCashPayment(String id) => _act('record_cash_payment', id, {'p_booking_id': id});
+
+  /// The provider's professionals, and whether each could take this booking.
+  Future<List<ProfessionalOption>> professionalOptions(String id) async {
+    try {
+      final rows = await _client.rpc('get_booking_professional_options', params: {'p_booking_id': id});
+      return [
+        for (final row in rows as List) ProfessionalOption.fromRow(Map<String, dynamic>.from(row as Map)),
+      ];
+    } catch (e, st) {
+      throwBookingError(e, st, tag: _tag, action: 'Loading who could take $id');
+    }
+  }
+
+  /// Provider gives the booking to another of their professionals; the client
+  /// is told.
+  Future<Booking> assignProfessional(String id, String professionalId) =>
+      _act('assign_booking_professional', id, {'p_booking_id': id, 'p_professional_id': professionalId});
 
   /// Changes to [userId]'s bookings as [party], live.
   Stream<RealtimeChange> watchChanges({required BookingParty party, required String userId}) {

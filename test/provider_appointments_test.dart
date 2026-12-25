@@ -6,6 +6,7 @@ import 'package:myglo/src/core/theme/app_theme.dart';
 import 'package:myglo/src/core/utils/formatters.dart';
 import 'package:myglo/src/features/providers/home/views/provider_booking_detail_screen.dart';
 import 'package:myglo/src/features/providers/home/views/provider_home_screen.dart';
+import 'package:myglo/src/features/providers/home/views/widgets/professional_filter_bar.dart';
 import 'package:myglo/src/features/providers/provider_profiles/controllers/provider_services_controller.dart';
 import 'package:myglo/src/features/providers/provider_profiles/models/service_model.dart';
 import 'package:myglo/src/features/providers/schedule/controllers/provider_schedule_controller.dart';
@@ -19,9 +20,12 @@ import 'package:myglo/src/features/shared/bookings/models/booking_repository.dar
 import 'package:myglo/src/features/shared/bookings/models/booking_settings.dart';
 import 'package:myglo/src/features/shared/bookings/models/working_hours.dart';
 import 'package:myglo/src/features/shared/notifications/controllers/notifications_controller.dart';
+import 'package:myglo/src/features/shared/professionals/controllers/professionals_controllers.dart';
+import 'package:myglo/src/features/shared/professionals/models/professional.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'support/booking_fixtures.dart';
+import 'support/professional_fixtures.dart';
 
 final _providerUser = User(
   id: 'prov-1',
@@ -43,7 +47,13 @@ class _FakeList extends BookingListController {
   static Map<BookingListScope, List<Booking>> data = {};
 
   @override
-  Future<BookingPage> build() async => BookingPage(items: data[key.scope] ?? const [], hasMore: false);
+  Future<BookingPage> build() async => BookingPage(
+        items: [
+          for (final booking in data[key.scope] ?? const <Booking>[])
+            if (key.professionalId == null || booking.professionalId == key.professionalId) booking,
+        ],
+        hasMore: false,
+      );
 }
 
 /// Records lifecycle calls and returns the booking moved to its next state.
@@ -81,6 +91,12 @@ class _FakeActions implements BookingActions {
   }
 
   @override
+  Future<Booking> assignProfessional(String bookingId, String professionalId) async {
+    calls.add('assign $bookingId to $professionalId');
+    return sampleBooking(id: bookingId, professionalId: professionalId, professionalName: 'Olive Owens');
+  }
+
+  @override
   Future<Booking> recordCashPayment(String bookingId) async {
     calls.add('paid $bookingId');
     return sampleBooking(id: bookingId, status: BookingStatus.completed, paymentStatus: PaymentStatus.paid);
@@ -106,6 +122,7 @@ List<Override> _common({
   ProviderBookingSettings settings = const ProviderBookingSettings(providerId: 'prov-1'),
   ProfileModel profile = const ProfileModel(id: 'prov-1', role: UserRole.provider, providerName: 'Glow Studio'),
   bool setUp = true,
+  List<Professional> team = const [olive],
 }) =>
     [
       userProfileProvider.overrideWith(
@@ -122,6 +139,7 @@ List<Override> _common({
         ]),
       ),
       providerServicesProvider.overrideWith((ref, id) async => setUp ? [_service] : const []),
+      teamProvider.overrideWith((ref, id) async => team),
     ];
 
 final _service = ServiceModel(
@@ -240,6 +258,89 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Respond before ${Formatters.dateTimeShort(withDeadline.respondByLocal)}'), findsOneWidget);
       expect(find.text('Respond before ${Formatters.dateTimeShort(withDeadline.startsAtLocal)}'), findsNothing);
+    });
+
+    testWidgets('a team can look at one person at a time', (tester) async {
+      // Tall enough for both cards.
+      tester.view.physicalSize = const Size(1170, 4200);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      _FakeList.data = {
+        BookingListScope.confirmed: [
+          _tomorrow().copyWith(id: 'b-1', clientName: 'Ann Able', professionalId: olive.id, professionalName: olive.name),
+          _tomorrow().copyWith(id: 'b-2', clientName: 'Bea Baker', professionalId: mia.id, professionalName: mia.name),
+        ],
+      };
+      await _pump(tester, const ProviderHomeScreen(), _common(actions: _FakeActions(), team: [olive, mia, pausedZoe]));
+
+      expect(find.text('Everyone'), findsOneWidget);
+      expect(find.text('With Olive Owens'), findsOneWidget);
+      expect(find.text('With Mia Moss'), findsOneWidget);
+
+      await tester.tap(find.text('Mia'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ann Able'), findsNothing);
+      expect(find.text('Bea Baker'), findsOneWidget);
+      expect(find.text('With Mia Moss'), findsOneWidget);
+
+      final chips = find.descendant(of: find.byType(ProfessionalFilterBar), matching: find.byType(Scrollable));
+      await tester.scrollUntilVisible(find.text('Zoe'), 100, scrollable: chips);
+      await tester.ensureVisible(find.text('Zoe'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Zoe'));
+      await tester.pumpAndSettle();
+      expect(find.text('No upcoming appointments for Zoe'), findsOneWidget);
+    });
+
+    testWidgets('someone on their own has no filter and no names on cards', (tester) async {
+      _FakeList.data = {
+        BookingListScope.confirmed: [_tomorrow()],
+      };
+      await _pump(tester, const ProviderHomeScreen(), _common(actions: _FakeActions()));
+      expect(find.text('Everyone'), findsNothing);
+      expect(find.textContaining('With '), findsNothing);
+    });
+
+    testWidgets('a booking can be given to someone else who is free', (tester) async {
+      final actions = _FakeActions();
+      final booking = _tomorrow().copyWith(
+        professionalId: mia.id,
+        professionalName: mia.name,
+        professionalRequested: true,
+      );
+      const options = [
+        ProfessionalOption(id: 'pro-mia', name: 'Mia Moss', doesServices: true, isFree: true, isWorking: true),
+        ProfessionalOption(id: 'pro-olive', name: 'Olive Owens', doesServices: true, isFree: true, isWorking: false),
+        ProfessionalOption(id: 'pro-hal', name: 'Hal', doesServices: true, isFree: false, isWorking: true),
+        ProfessionalOption(id: 'pro-nel', name: 'Nel', doesServices: false, isFree: true, isWorking: true),
+      ];
+      await _pump(tester, ProviderBookingDetailScreen(bookingId: booking.id), [
+        ..._common(actions: actions, team: [olive, mia]),
+        bookingDetailsProvider(booking.id).overrideWith((ref) async => booking),
+        professionalOptionsProvider(booking.id).overrideWith((ref) async => options),
+      ]);
+      expect(find.text('Requested by Michelle Zhang'), findsOneWidget);
+
+      await _scrollTo(tester, find.widgetWithText(TextButton, 'Change'));
+      await tester.tap(find.widgetWithText(TextButton, 'Change'));
+      await tester.pumpAndSettle();
+      expect(find.text('Michelle Zhang asked for Mia Moss.'), findsOneWidget);
+      expect(find.text('Has this booking'), findsOneWidget);
+      expect(find.text('Not working then'), findsOneWidget);
+      expect(find.text('Already booked then'), findsOneWidget);
+      expect(find.text("Doesn't do these services"), findsOneWidget);
+
+      // Someone who can't take it can't be picked.
+      await tester.tap(find.text('Hal'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Move booking')).onPressed, isNull);
+
+      await tester.tap(find.text('Olive Owens'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Move booking'));
+      await tester.pumpAndSettle();
+      expect(actions.calls, ['assign ${booking.id} to pro-olive']);
+      expect(find.text('Olive Owens will take this booking. Michelle Zhang has been notified.'), findsOneWidget);
     });
 
     testWidgets('the decline sheet opens above the tab bar', (tester) async {

@@ -279,6 +279,7 @@ class CheckoutController extends Notifier<CheckoutState> {
       point: location == BookingLocationType.client ? draft.verifiedPoint : null,
       accessNotes: draft.accessNotes,
       notes: draft.notes,
+      professionalId: draft.professionalId,
     );
   }
 

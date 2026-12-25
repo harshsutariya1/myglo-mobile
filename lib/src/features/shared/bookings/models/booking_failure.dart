@@ -64,6 +64,20 @@ enum BookingFailureCode {
   workingHoursInvalid('working_hours_invalid'),
   invalidRequest('invalid_request'),
   accountSuspended('account_suspended'),
+  professionalUnavailable('professional_unavailable'),
+  noProfessionalForServices('no_professional_for_services'),
+  professionalBusy('professional_busy'),
+  professionalLacksServices('professional_lacks_services'),
+  bookingNotAssignable('booking_not_assignable'),
+  professionalNotFound('professional_not_found'),
+  professionalNameInvalid('professional_name_invalid'),
+  professionalServicesRequired('professional_services_required'),
+  professionalHasBookings('professional_has_bookings'),
+  lastProfessional('last_professional'),
+  teamFull('team_full'),
+
+  /// Raised in the app: a chosen photo couldn't be read.
+  photoUnusable('photo_unusable'),
 
   /// The request never reached the server (or its reply never came back).
   offline('offline'),
@@ -194,6 +208,27 @@ class BookingFailure implements Exception {
         BookingFailureCode.workingHoursInvalid => 'Some of those hours aren\'t valid. Please check each day.',
         BookingFailureCode.accountSuspended =>
           'Your account is suspended. Contact Myglo support if you think this is a mistake.',
+        BookingFailureCode.professionalUnavailable =>
+          "This professional can't take this booking any more. Please choose someone else.",
+        BookingFailureCode.noProfessionalForServices =>
+          'Nobody here does all of these services in one visit. Please book them separately.',
+        BookingFailureCode.professionalBusy => 'They already have a booking at that time.',
+        BookingFailureCode.professionalLacksServices => "They don't do everything on this booking.",
+        BookingFailureCode.bookingNotAssignable => "This booking can't be moved to someone else any more.",
+        BookingFailureCode.professionalNotFound => "They aren't on your team any more.",
+        BookingFailureCode.professionalNameInvalid => 'Enter a name of up to 60 characters.',
+        BookingFailureCode.professionalServicesRequired => 'Choose at least one service they do.',
+        BookingFailureCode.professionalHasBookings => switch (_number('count')) {
+            1 => 'They still have a booking to do. Move, complete or cancel it first.',
+            final count? => 'They still have ${count.toInt()} bookings to do. Move, complete or cancel those first.',
+            null => 'They still have bookings to do. Move, complete or cancel those first.',
+          },
+        BookingFailureCode.lastProfessional => 'Your team needs at least one person.',
+        BookingFailureCode.teamFull => switch (_number('max')) {
+            final max? => 'A team can have up to ${max.toInt()} people.',
+            null => 'Your team is full.',
+          },
+        BookingFailureCode.photoUnusable => "That photo couldn't be used. Try a different one.",
         BookingFailureCode.offline =>
           "You appear to be offline. Check your connection and try again.",
         BookingFailureCode.invalidRequest || BookingFailureCode.unknown =>

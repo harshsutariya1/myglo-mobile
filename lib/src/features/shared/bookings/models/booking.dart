@@ -114,6 +114,15 @@ abstract class Booking with _$Booking {
     /// only): `scheduled`, `held`, `processing`, `transferred`, `reversed`…
     @JsonKey(name: 'settlement_status') String? settlementStatus,
     @JsonKey(name: 'payout_cents') int? payoutCents,
+
+    /// Who does the appointment. The name is null when the salon has only one
+    /// professional (there is nobody to tell apart), the id once they've left.
+    @JsonKey(name: 'professional_id') String? professionalId,
+    @JsonKey(name: 'professional_name') String? professionalName,
+    @JsonKey(name: 'professional_photo_url') String? professionalPhotoUrl,
+
+    /// The client asked for them rather than taking anyone who was free.
+    @JsonKey(name: 'professional_requested') @Default(false) bool professionalRequested,
   }) = _Booking;
 
   factory Booking.fromJson(Map<String, dynamic> json) => _$BookingFromJson(json);

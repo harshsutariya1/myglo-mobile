@@ -60,12 +60,13 @@ class BookingSectionLabel extends StatelessWidget {
   }
 }
 
-/// One line of booking details: icon, title, optional detail and an
-/// optional "Change" link.
+/// One line of booking details: icon (or [leading], such as a photo),
+/// title, optional detail and an optional "Change" link.
 class BookingDetailRow extends StatelessWidget {
   const BookingDetailRow({
     super.key,
     required this.icon,
+    this.leading,
     required this.title,
     this.subtitle,
     this.onChange,
@@ -73,7 +74,13 @@ class BookingDetailRow extends StatelessWidget {
     this.trailing,
   });
 
+  /// Side of the icon tile; size a [leading] widget to match.
+  static const double leadingSize = 38;
+
   final IconData icon;
+
+  /// Shown instead of [icon].
+  final Widget? leading;
   final String title;
   final String? subtitle;
   final VoidCallback? onChange;
@@ -83,18 +90,20 @@ class BookingDetailRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
+    final titleOnly = subtitle == null || subtitle!.isEmpty;
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: titleOnly ? CrossAxisAlignment.center : CrossAxisAlignment.start,
       children: [
-        Container(
-          width: 38,
-          height: 38,
-          decoration: BoxDecoration(
-            color: scheme.primary.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Icon(icon, size: 19, color: scheme.secondary),
-        ),
+        leading ??
+            Container(
+              width: leadingSize,
+              height: leadingSize,
+              decoration: BoxDecoration(
+                color: scheme.primary.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icon, size: 19, color: scheme.secondary),
+            ),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
@@ -105,7 +114,7 @@ class BookingDetailRow extends StatelessWidget {
                 title,
                 style: TextStyle(fontSize: 15, height: 1.3, fontWeight: FontWeight.w700, color: scheme.onSurface),
               ),
-              if (subtitle != null && subtitle!.isNotEmpty) ...[
+              if (!titleOnly) ...[
                 const SizedBox(height: 2),
                 Text(
                   subtitle!,

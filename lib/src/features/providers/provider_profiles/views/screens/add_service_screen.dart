@@ -12,6 +12,8 @@ import '../../../../../core/utils/formatters.dart';
 import '../../../../../core/utils/network_error.dart';
 import '../../../../../core/widgets/dashed_border.dart';
 import '../../../../../core/widgets/snackbar_utils.dart';
+import '../../../../shared/professionals/models/professional.dart';
+import '../../../team/controllers/team_controllers.dart';
 import '../../controllers/add_service_controller.dart';
 import '../../models/service_catalog.dart';
 import '../../models/service_model.dart';
@@ -58,6 +60,18 @@ class _AddServiceScreenState extends ConsumerState<AddServiceScreen> {
   bool _customDuration = false;
   bool _showDurationError = false;
   bool _dirty = false;
+
+  /// Who does this service, among professionals who don't do every service.
+  /// Null until the provider changes it.
+  Set<String>? _professionalIds;
+
+  /// The professionals already down for this service (or for the one it's
+  /// copied from).
+  Set<String> _assigned(List<Professional> team) => {
+        if (widget.initial case final service?)
+          for (final person in team)
+            if (!person.allServices && person.does(service.id)) person.id,
+      };
 
   bool get _isEdit => widget._mode == _FormMode.edit;
 
@@ -215,6 +229,10 @@ class _AddServiceScreenState extends ConsumerState<AddServiceScreen> {
     final category = _categoryController.text.trim();
     final description = _descriptionController.text.trim();
     final price = double.parse(_priceController.text.trim());
+    final team = ref.read(ownTeamProvider).value ?? const <Professional>[];
+    // A copy starts with the same people as the original.
+    final professionalIds =
+        _professionalIds ?? (widget._mode == _FormMode.duplicate && team.isNotEmpty ? _assigned(team) : null);
     final controller = ref.read(addServiceControllerProvider.notifier);
 
     final success = _isEdit
@@ -227,6 +245,7 @@ class _AddServiceScreenState extends ConsumerState<AddServiceScreen> {
             category: category.isEmpty ? null : category,
             newImage: _newImage,
             removeImage: _newImage == null && _existingImageUrl == null,
+            professionalIds: professionalIds,
           )
         : await controller.addService(
             name: name,
@@ -236,12 +255,17 @@ class _AddServiceScreenState extends ConsumerState<AddServiceScreen> {
             category: category.isEmpty ? null : category,
             imageFile: _newImage,
             existingImageUrl: _newImage == null ? _existingImageUrl : null,
+            professionalIds: professionalIds,
           );
 
     if (!mounted) return;
     if (success) {
       _dirty = false;
-      context.showAppSnackBar(_isEdit ? 'Service updated' : 'Service published');
+      if (controller.professionalsSaved) {
+        context.showAppSnackBar(_isEdit ? 'Service updated' : 'Service published');
+      } else {
+        context.showAppSnackBar("Your service is saved, but not who does it. Set that from Team.", isError: true);
+      }
       Navigator.of(context).pop();
     } else {
       final error = ref.read(addServiceControllerProvider).error;
@@ -272,6 +296,45 @@ class _AddServiceScreenState extends ConsumerState<AddServiceScreen> {
       ),
     );
     return discard ?? false;
+  }
+
+  /// Who does this service. Only shown when there's a choice to make:
+  /// someone on the team doesn't do every service.
+  List<Widget> _professionals(BuildContext context, {required bool enabled}) {
+    final team = ref.watch(ownTeamProvider).value ?? const <Professional>[];
+    if (team.every((person) => person.allServices)) return const [];
+    final chosen = _professionalIds ?? _assigned(team);
+    final nobody = !team.any((person) => person.isActive && (person.allServices || chosen.contains(person.id)));
+    return [
+      const _SectionLabel('Who does it'),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final person in team)
+            _ChoicePill(
+              label: person.name,
+              icon: person.allServices ? Icons.lock_outline_rounded : null,
+              selected: person.allServices || chosen.contains(person.id),
+              onTap: !enabled || person.allServices
+                  ? null
+                  : () => setState(() {
+                        _professionalIds = chosen.contains(person.id)
+                            ? ({...chosen}..remove(person.id))
+                            : {...chosen, person.id};
+                        _dirty = true;
+                      }),
+            ),
+        ],
+      ),
+      if (nobody) ...[
+        const SizedBox(height: 8),
+        Text(
+          "Clients can't book this until someone does it.",
+          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: context.colorScheme.secondary),
+        ),
+      ],
+    ];
   }
 
   @override
@@ -406,6 +469,7 @@ class _AddServiceScreenState extends ConsumerState<AddServiceScreen> {
                 Text('Choose how long the service takes',
                     style: TextStyle(fontSize: 12.5, color: Theme.of(context).colorScheme.error)),
               ],
+              ..._professionals(context, enabled: !isSaving),
               const _SectionLabel("Description & what's included"),
               TextFormField(
                 controller: _descriptionController,

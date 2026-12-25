@@ -18,6 +18,7 @@ import '../../../shared/bookings/models/booking_settings.dart';
 import '../../../shared/bookings/models/booking_terms.dart';
 import '../../../shared/bookings/models/cancellation_policy.dart';
 import '../../../shared/bookings/views/widgets/booking_summary.dart';
+import '../../../shared/professionals/controllers/professionals_controllers.dart';
 import '../../provider_profile/controllers/public_provider_profile_controller.dart';
 import '../../provider_profile/views/widgets/provider_profile_header.dart';
 import '../controllers/availability_controller.dart';
@@ -129,6 +130,24 @@ class BookingPaymentScreen extends ConsumerWidget {
         ref.read(bookingDraftProvider(providerId).notifier).clearSlot();
         ref.invalidate(availableSlotsProvider);
         if (go) popBookingFlowTo(context, AppRoute.selectDateTime);
+      case BookingFailureCode.professionalUnavailable || BookingFailureCode.noProfessionalForServices:
+        final go = await _explain(
+          context,
+          icon: Icons.person_off_outlined,
+          title: failure.code == BookingFailureCode.professionalUnavailable
+              ? 'Choose someone else'
+              : 'Nobody does all of these together',
+          message: failure.message,
+          action: failure.code == BookingFailureCode.professionalUnavailable
+              ? 'See who is available'
+              : 'Change services',
+        );
+        if (!context.mounted) return;
+        final unavailable = failure.code == BookingFailureCode.professionalUnavailable;
+        if (unavailable) ref.read(bookingDraftProvider(providerId).notifier).selectProfessional(null);
+        ref.invalidate(teamProvider(providerId));
+        ref.invalidate(availableSlotsProvider);
+        if (go) popBookingFlowTo(context, unavailable ? AppRoute.selectDateTime : AppRoute.selectServices);
       case BookingFailureCode.priceChanged || BookingFailureCode.invalidServices:
         final go = await _explain(
           context,

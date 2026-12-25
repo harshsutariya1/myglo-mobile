@@ -46,6 +46,14 @@ class BookingDraftController extends Notifier<BookingDraft> {
     return BookingDraft(attemptId: _uuid.v4());
   }
 
+  /// Asks for one professional, or anyone who is free (null). Their times
+  /// differ, so the client picks one again.
+  void selectProfessional(String? professionalId) {
+    if (state.professionalId != professionalId) {
+      _update(state.copyWith(professionalId: professionalId, slot: null));
+    }
+  }
+
   void selectSlot(AvailableSlot slot) {
     if (state.slot != slot) _update(state.copyWith(slot: slot));
   }

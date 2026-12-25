@@ -19,8 +19,11 @@ import '../../../shared/bookings/views/widgets/booking_list_view.dart';
 import '../../../shared/bookings/views/widgets/booking_segmented_control.dart';
 import '../../../shared/notifications/push/push_prompt_card.dart';
 import '../../../shared/notifications/views/notification_bell.dart';
+import '../../../shared/professionals/models/professional.dart';
 import '../../schedule/controllers/provider_schedule_controller.dart';
+import '../../team/controllers/team_controllers.dart';
 import 'widgets/booking_setup_card.dart';
+import 'widgets/professional_filter_bar.dart';
 import 'widgets/provider_booking_sheets.dart';
 
 /// The provider's appointment lists, in segment order. [query] is the
@@ -54,15 +57,21 @@ class ProviderHomeScreen extends ConsumerStatefulWidget {
 class _ProviderHomeScreenState extends ConsumerState<ProviderHomeScreen> {
   late int _tab = widget.initialTab.index;
 
-  static const _upcoming = (party: BookingParty.provider, scope: BookingListScope.confirmed);
-  static const _requests = (party: BookingParty.provider, scope: BookingListScope.requests);
-  static const _past = (party: BookingParty.provider, scope: BookingListScope.past);
+  /// Everyone's requests, for the count on the tab whoever is selected.
+  static const _requests = (party: BookingParty.provider, scope: BookingListScope.requests, professionalId: null);
 
-  BookingListKey get _key => switch (_tab) {
-        0 => _upcoming,
-        1 => _requests,
-        _ => _past,
-      };
+  /// Whose appointments are shown; null for everyone's.
+  String? _professionalId;
+
+  BookingListKey get _key => (
+        party: BookingParty.provider,
+        scope: switch (_tab) {
+          0 => BookingListScope.confirmed,
+          1 => BookingListScope.requests,
+          _ => BookingListScope.past,
+        },
+        professionalId: _professionalId,
+      );
 
   void _open(Booking booking) {
     context.pushNamed(AppRoute.providerBookingDetail.name, pathParameters: {'bookingId': booking.id});
@@ -83,6 +92,12 @@ class _ProviderHomeScreenState extends ConsumerState<ProviderHomeScreen> {
     final scheme = context.colorScheme;
     final requests = ref.watch(bookingListProvider(_requests).select((s) => s.value));
     final requestBadge = requests == null || requests.items.isEmpty ? null : requests.items.length;
+    final team = ref.watch(ownTeamProvider).value ?? const <Professional>[];
+    // The person shown was removed meanwhile.
+    if (_professionalId != null && team.isNotEmpty && team.every((person) => person.id != _professionalId)) {
+      _professionalId = null;
+    }
+    final person = team.where((professional) => professional.id == _professionalId).firstOrNull;
 
     return Scaffold(
       backgroundColor: scheme.surface,
@@ -159,6 +174,17 @@ class _ProviderHomeScreenState extends ConsumerState<ProviderHomeScreen> {
                   ),
                 ),
               ),
+              if (team.length > 1)
+                SliverPadding(
+                  padding: const EdgeInsets.only(bottom: 18),
+                  sliver: SliverToBoxAdapter(
+                    child: ProfessionalFilterBar(
+                      team: team,
+                      selectedId: _professionalId,
+                      onChanged: (id) => setState(() => _professionalId = id),
+                    ),
+                  ),
+                ),
               SliverPadding(
                 padding: EdgeInsets.fromLTRB(24, 0, 24, 24 + MediaQuery.paddingOf(context).bottom),
                 sliver: BookingListSliver(
@@ -173,6 +199,15 @@ class _ProviderHomeScreenState extends ConsumerState<ProviderHomeScreen> {
                     footer: _tab == 1 ? _RequestActions(booking: booking) : null,
                   ),
                   empty: switch (_tab) {
+                    _ when person != null => BookingsEmptyState(
+                        icon: Icons.person_outline_rounded,
+                        title: switch (_tab) {
+                          0 => 'No upcoming appointments for ${person.firstName}',
+                          1 => 'No requests waiting for ${person.firstName}',
+                          _ => 'No past appointments for ${person.firstName}',
+                        },
+                        message: 'Choose Everyone to see the rest of your team.',
+                      ),
                     0 => BookingsEmptyState(
                         icon: Icons.calendar_month_outlined,
                         title: 'No upcoming appointments',

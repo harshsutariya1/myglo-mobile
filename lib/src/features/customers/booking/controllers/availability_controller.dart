@@ -8,8 +8,13 @@ import '../../../shared/bookings/models/available_slot.dart';
 /// One stretch of a provider's availability for a set of services.
 @immutable
 class SlotRequest {
-  SlotRequest({required this.providerId, required List<String> serviceIds, required this.from, required this.to})
-      : serviceIds = List.unmodifiable([...serviceIds]..sort());
+  SlotRequest({
+    required this.providerId,
+    required List<String> serviceIds,
+    required this.from,
+    required this.to,
+    this.professionalId,
+  }) : serviceIds = List.unmodifiable([...serviceIds]..sort());
 
   final String providerId;
 
@@ -20,16 +25,20 @@ class SlotRequest {
   final DateTime from;
   final DateTime to;
 
+  /// Only this professional's times; null for anyone who does the services.
+  final String? professionalId;
+
   @override
   bool operator ==(Object other) =>
       other is SlotRequest &&
       other.providerId == providerId &&
       listEquals(other.serviceIds, serviceIds) &&
       other.from == from &&
-      other.to == to;
+      other.to == to &&
+      other.professionalId == professionalId;
 
   @override
-  int get hashCode => Object.hash(providerId, Object.hashAll(serviceIds), from, to);
+  int get hashCode => Object.hash(providerId, Object.hashAll(serviceIds), from, to, professionalId);
 }
 
 /// Free start times for a [SlotRequest].
@@ -47,6 +56,7 @@ final availableSlotsProvider = FutureProvider.autoDispose.family<SlotCalendar, S
         serviceIds: request.serviceIds,
         from: request.from,
         to: request.to,
+        professionalId: request.professionalId,
       );
   return SlotCalendar(slots);
 });

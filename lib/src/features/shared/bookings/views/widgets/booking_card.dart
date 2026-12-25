@@ -90,9 +90,28 @@ class BookingCard extends StatelessWidget {
     final name = showClient ? booking.clientName : booking.providerName;
     final avatar = showClient ? booking.clientAvatarUrl : booking.providerAvatarUrl;
     final time = Formatters.timeRange(booking.startsAtLocal, booking.endsAtLocal);
+    final professional = booking.professionalName;
     final where = booking.isMobile
         ? (booking.distanceKm == null ? 'Mobile visit' : 'Mobile · ${Formatters.distanceKm(booking.distanceKm!)}')
         : 'At the studio';
+
+    Widget fact(IconData icon, String text) => Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Row(
+            children: [
+              Icon(icon, size: 14, color: muteColor),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  text,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 13, color: muteColor),
+                ),
+              ),
+            ],
+          ),
+        );
 
     final summary = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -147,25 +166,8 @@ class BookingCard extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Icon(
-                        booking.isMobile ? Icons.home_outlined : Icons.storefront_outlined,
-                        size: 14,
-                        color: muteColor,
-                      ),
-                      const SizedBox(width: 4),
-                      Flexible(
-                        child: Text(
-                          where,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 13, color: muteColor),
-                        ),
-                      ),
-                    ],
-                  ),
+                  if (professional != null) fact(Icons.person_outline_rounded, 'With $professional'),
+                  fact(booking.isMobile ? Icons.home_outlined : Icons.storefront_outlined, where),
                 ],
               ),
             ),
@@ -210,7 +212,7 @@ class BookingCard extends StatelessWidget {
               Semantics(
                 button: true,
                 label: '${booking.servicesSummary} with $name, ${Formatters.dateShort(booking.startsAtLocal)}, $time, '
-                    '${booking.status.label}',
+                    '${professional == null ? '' : 'professional $professional, '}${booking.status.label}',
                 onTap: onTap,
                 excludeSemantics: true,
                 child: summary,

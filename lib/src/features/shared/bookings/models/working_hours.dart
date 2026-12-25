@@ -1,3 +1,7 @@
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart' show listEquals;
+
 import '../../../../core/utils/formatters.dart';
 
 /// One opening range on a weekday, in the provider's local time.
@@ -78,6 +82,19 @@ class WeeklySchedule {
 
   bool isOpenOn(int weekday) => ranges.any((range) => range.weekday == weekday);
 
+  /// The parts of this week that fall inside [outer], e.g. a professional's
+  /// own hours while the salon is open.
+  WeeklySchedule within(WeeklySchedule outer) => WeeklySchedule([
+        for (final range in ranges)
+          for (final limit in outer.on(range.weekday))
+            if (range.overlaps(limit))
+              WorkingHoursRange(
+                weekday: range.weekday,
+                opensMinutes: math.max(range.opensMinutes, limit.opensMinutes),
+                closesMinutes: math.min(range.closesMinutes, limit.closesMinutes),
+              ),
+      ]);
+
   /// Why the schedule can't be saved, or null when it's valid.
   String? get validationError {
     for (var weekday = 1; weekday <= 7; weekday++) {
@@ -143,4 +160,10 @@ class WeeklySchedule {
   }
 
   static String _weekdayName(int weekday) => Formatters.weekdayLong(DateTime.utc(2024, 1, weekday));
+
+  @override
+  bool operator ==(Object other) => other is WeeklySchedule && listEquals(other.ranges, ranges);
+
+  @override
+  int get hashCode => Object.hashAll(ranges);
 }

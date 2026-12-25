@@ -47,6 +47,7 @@ private.on_booking_event ──► public.notifications            in-app inbox 
 | Request declined | Request declined (email) | — |
 | Client cancels | Booking cancelled (email) | Booking cancelled, with late-cancellation fee if any (never for cash) (email) |
 | Provider cancels | Booking cancelled (email) | — |
+| Provider gives the booking to another professional | Change to your booking (email) | — |
 | Request still unanswered | — | Request waiting for you, then Respond before it expires (email + in-app each) |
 | Request expires | Request expired (email) | Request expired (in-app) |
 | Completed | Thank-you (in-app) | — |

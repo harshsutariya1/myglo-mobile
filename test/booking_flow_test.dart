@@ -298,6 +298,37 @@ void main() {
       expect(container.read(bookingDraftProvider(_providerId)).slot, isNull);
     });
 
+    testWidgets('the professional asked for goes with the booking', (tester) async {
+      final repository = _FakeBookingRepository();
+      final container = await _pumpPayment(tester, repository: repository);
+      container.read(bookingDraftProvider(_providerId).notifier)
+        ..selectProfessional('pro-mia')
+        ..selectSlot(_slot);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Send request'));
+      await tester.pumpAndSettle();
+      expect(repository.lastRequest!.professionalId, 'pro-mia');
+    });
+
+    testWidgets('a professional who stopped taking bookings is explained and dropped', (tester) async {
+      final repository = _FakeBookingRepository()
+        ..failure = const BookingFailure(BookingFailureCode.professionalUnavailable);
+      final container = await _pumpPayment(tester, repository: repository);
+      container.read(bookingDraftProvider(_providerId).notifier)
+        ..selectProfessional('pro-mia')
+        ..selectSlot(_slot);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Send request'));
+      await tester.pumpAndSettle();
+      expect(find.text('Choose someone else'), findsOneWidget);
+      await tester.tap(find.text('See who is available'));
+      await tester.pumpAndSettle();
+      final draft = container.read(bookingDraftProvider(_providerId));
+      expect(draft.professionalId, isNull);
+      expect(draft.slot, isNull);
+    });
+
     testWidgets('losing the connection keeps the same booking for the retry', (tester) async {
       final repository = _FakeBookingRepository()..failure = const SocketException('Connection reset');
       final container = await _pumpPayment(tester, repository: repository);

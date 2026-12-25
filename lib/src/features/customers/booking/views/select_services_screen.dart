@@ -9,6 +9,7 @@ import '../../../../core/widgets/skeleton/skeletons.dart';
 import '../../../../core/widgets/snackbar_utils.dart';
 import '../../../providers/provider_profiles/controllers/provider_services_controller.dart';
 import '../../../providers/provider_profiles/models/service_model.dart';
+import '../../../shared/professionals/controllers/professionals_controllers.dart';
 import '../../../shared/services/views/widgets/service_details_sheet.dart';
 import '../../provider_profile/controllers/public_provider_profile_controller.dart';
 import '../../provider_profile/views/widgets/provider_profile_header.dart';
@@ -80,6 +81,8 @@ class _SelectServicesScreenState extends ConsumerState<SelectServicesScreen> {
     // The draft (time, place, contact details) lives as long as the flow,
     // which starts here: stepping back to this screen keeps it.
     ref.listen(bookingDraftProvider(providerId), (_, _) {});
+    // Fetched now so the next step can offer who to book straight away.
+    ref.listen(teamProvider(providerId), (_, _) {});
     final servicesAsync = ref.watch(providerServicesProvider(providerId));
     final selection = ref.watch(serviceSelectionProvider(providerId));
     final provider = ref.watch(publicProviderProfileProvider(providerId)).value;

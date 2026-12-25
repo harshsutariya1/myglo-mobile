@@ -11,7 +11,7 @@ void main() {
   });
 
   test('business editors are for providers only', () {
-    for (final path in ['/business/profile', '/business/cover-photos', '/business/location', '/schedule/service-area']) {
+    for (final path in ['/business/profile', '/business/cover-photos', '/business/location', '/schedule/service-area', '/schedule/team', '/schedule/team/new']) {
       expect(isProviderOnlyPath(path), isTrue, reason: path);
       expect(isClientOnlyPath(path), isFalse, reason: path);
     }

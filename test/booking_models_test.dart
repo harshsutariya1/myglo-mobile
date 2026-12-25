@@ -305,6 +305,37 @@ void main() {
       expect(studio['p_client_notes'], isNull);
       expect(studio['p_starts_at'], '2026-10-07T23:30:00.000Z');
       expect(studio['p_payment_method'], 'cash');
+      expect(studio['p_professional_id'], isNull);
+    });
+
+    test('asks for a professional when the client chose one', () {
+      final params = BookingRequest(
+        bookingId: 'b-1',
+        providerId: 'prov-1',
+        serviceIds: const ['svc-1'],
+        startsAt: DateTime.utc(2026, 10, 7, 23, 30),
+        locationType: BookingLocationType.studio,
+        phone: '0412345678',
+        expectedTotalCents: 8500,
+        professionalId: 'pro-mia',
+      ).toRpcParams();
+      expect(params['p_professional_id'], 'pro-mia');
+    });
+
+    test('choosing someone else is a new attempt with the time to pick again', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final draft = bookingDraftProvider('prov-1');
+      final subscription = container.listen(draft, (_, _) {});
+      addTearDown(subscription.close);
+      container.read(draft.notifier).selectSlot(_slot('2026-10-07T23:30:00Z', '2026-10-08', '09:30:00'));
+      final before = container.read(draft);
+
+      container.read(draft.notifier).selectProfessional('pro-mia');
+      final after = container.read(draft);
+      expect(after.professionalId, 'pro-mia');
+      expect(after.slot, isNull);
+      expect(after.attemptId, isNot(before.attemptId));
     });
   });
 
@@ -370,12 +401,18 @@ void main() {
           {'service_id': 'svc-1', 'name': 'Lash lift', 'category': 'Lashes', 'duration_minutes': 70, 'price_cents': 8500},
         ],
         'platform_fee_cents': null,
+        'professional_id': 'pro-mia',
+        'professional_name': 'Mia Moss',
+        'professional_photo_url': null,
+        'professional_requested': true,
       });
       expect(booking.status, BookingStatus.pending);
       expect(booking.isMobile, isTrue);
       expect(Formatters.time(booking.startsAtLocal), '9:30 am');
       expect(booking.address?.suburb, 'Southport');
       expect(booking.platformFeeCents, isNull);
+      expect(booking.professionalName, 'Mia Moss');
+      expect(booking.professionalRequested, isTrue);
     });
 
     Map<String, dynamic> cardJson(Map<String, dynamic> extra) => {

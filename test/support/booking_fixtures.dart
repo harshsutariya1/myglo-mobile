@@ -20,6 +20,9 @@ Booking sampleBooking({
   int cancellationFeeCents = 0,
   String? reviewId,
   int? reviewRating,
+  String? professionalId,
+  String? professionalName,
+  bool professionalRequested = false,
 }) {
   final start = startsAt ?? DateTime.utc(2026, 10, 7, 23, 30);
   final end = start.add(const Duration(minutes: 90));
@@ -61,6 +64,9 @@ Booking sampleBooking({
     platformFeeCents: platformFeeCents,
     reviewId: reviewId,
     reviewRating: reviewRating,
+    professionalId: professionalId,
+    professionalName: professionalName,
+    professionalRequested: professionalRequested,
     items: const [
       BookingItem(serviceId: 'svc-1', name: 'Lash lift', durationMinutes: 70, priceCents: 8500),
       BookingItem(serviceId: 'svc-2', name: 'Lash tint', durationMinutes: 20, priceCents: 3000),

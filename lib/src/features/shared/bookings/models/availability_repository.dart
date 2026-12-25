@@ -102,12 +102,14 @@ class AvailabilityRepository {
   }
 
   /// Free start times for [serviceIds] between two provider-local dates
-  /// (inclusive, at most 62 days apart).
+  /// (inclusive, at most 62 days apart), with [professionalId] or with anyone
+  /// who does all of them.
   Future<List<AvailableSlot>> getAvailableSlots({
     required String providerId,
     required List<String> serviceIds,
     required DateTime from,
     required DateTime to,
+    String? professionalId,
   }) async {
     final sw = Stopwatch()..start();
     try {
@@ -116,6 +118,7 @@ class AvailabilityRepository {
         'p_service_ids': serviceIds,
         'p_from': BookingTime.isoDate(from),
         'p_to': BookingTime.isoDate(to),
+        'p_professional_id': professionalId,
       });
       sw.stop();
       final slots = [

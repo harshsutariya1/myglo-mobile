@@ -18,6 +18,9 @@ abstract class BookingDraft with _$BookingDraft {
     /// changes, so a retry of the same booking can never become a different
     /// one.
     required String attemptId,
+
+    /// Who the client asked for; null takes anyone who is free.
+    String? professionalId,
     AvailableSlot? slot,
     BookingLocationType? locationType,
     ClientAddress? address,

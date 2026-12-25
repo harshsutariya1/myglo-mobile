@@ -16,10 +16,19 @@ import 'booking_summary.dart';
 /// The core facts of a booking (who, when, where, status) as one card, for
 /// the confirmation and detail screens. [forProvider] shows the client.
 class BookingOverviewCard extends StatelessWidget {
-  const BookingOverviewCard({super.key, required this.booking, this.forProvider = false, this.trailingRows = const []});
+  const BookingOverviewCard({
+    super.key,
+    required this.booking,
+    this.forProvider = false,
+    this.onChangeProfessional,
+    this.trailingRows = const [],
+  });
 
   final Booking booking;
   final bool forProvider;
+
+  /// Lets the provider give the booking to someone else on their team.
+  final VoidCallback? onChangeProfessional;
   final List<Widget> trailingRows;
 
   @override
@@ -75,6 +84,24 @@ class BookingOverviewCard extends StatelessWidget {
             title: Formatters.dateLong(booking.startsAtLocal, currentYear: year),
             subtitle: Formatters.timeRange(booking.startsAtLocal, booking.endsAtLocal),
           ),
+          if (booking.professionalName case final professional?) ...[
+            divider,
+            BookingDetailRow(
+              icon: Icons.person_outline_rounded,
+              leading: AppAvatar(
+                name: professional,
+                url: booking.professionalPhotoUrl,
+                size: BookingDetailRow.leadingSize,
+              ),
+              title: professional,
+              subtitle: !forProvider
+                  ? 'Your professional'
+                  : booking.professionalRequested
+                      ? 'Requested by ${booking.clientName}'
+                      : 'Professional',
+              onChange: onChangeProfessional,
+            ),
+          ],
           divider,
           BookingDetailRow(
             icon: booking.isMobile ? Icons.home_outlined : Icons.storefront_outlined,
@@ -188,6 +215,7 @@ class AddToCalendarButton extends ConsumerWidget {
           timeZone: booking.timeZone,
           notes: [
             'Booking ${booking.reference} on Myglo',
+            if (booking.professionalName case final professional?) 'With $professional',
             if (forProvider) ...[
               'Client: ${booking.clientName}, ${booking.clientPhone}',
               if (cash) 'Collect $total in cash' else if (booking.paymentStatus == PaymentStatus.paid) 'Paid in the app',

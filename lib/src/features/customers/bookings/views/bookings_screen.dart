@@ -26,8 +26,8 @@ class BookingsScreen extends ConsumerStatefulWidget {
 class _BookingsScreenState extends ConsumerState<BookingsScreen> {
   int _tab = 0;
 
-  static const _upcoming = (party: BookingParty.client, scope: BookingListScope.upcoming);
-  static const _past = (party: BookingParty.client, scope: BookingListScope.past);
+  static const _upcoming = (party: BookingParty.client, scope: BookingListScope.upcoming, professionalId: null);
+  static const _past = (party: BookingParty.client, scope: BookingListScope.past, professionalId: null);
 
   BookingListKey get _key => _tab == 0 ? _upcoming : _past;
 

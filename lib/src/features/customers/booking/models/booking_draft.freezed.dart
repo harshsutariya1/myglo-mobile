@@ -17,7 +17,8 @@ mixin _$BookingDraft {
 /// Idempotency key for `create_booking`. Renewed whenever the booking
 /// changes, so a retry of the same booking can never become a different
 /// one.
- String get attemptId; AvailableSlot? get slot; BookingLocationType? get locationType; ClientAddress? get address;/// Where [address] was located, once it passed the travel-area check.
+ String get attemptId;/// Who the client asked for; null takes anyone who is free.
+ String? get professionalId; AvailableSlot? get slot; BookingLocationType? get locationType; ClientAddress? get address;/// Where [address] was located, once it passed the travel-area check.
  GeoPoint? get verifiedPoint; double? get distanceKm; String get accessNotes;/// Contact number for this booking; null until the client edits it (the
 /// profile's number is used until then).
  String? get phone; String get notes; PaymentMethod get paymentMethod;
@@ -31,16 +32,16 @@ $BookingDraftCopyWith<BookingDraft> get copyWith => _$BookingDraftCopyWithImpl<B
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is BookingDraft&&(identical(other.attemptId, attemptId) || other.attemptId == attemptId)&&(identical(other.slot, slot) || other.slot == slot)&&(identical(other.locationType, locationType) || other.locationType == locationType)&&(identical(other.address, address) || other.address == address)&&(identical(other.verifiedPoint, verifiedPoint) || other.verifiedPoint == verifiedPoint)&&(identical(other.distanceKm, distanceKm) || other.distanceKm == distanceKm)&&(identical(other.accessNotes, accessNotes) || other.accessNotes == accessNotes)&&(identical(other.phone, phone) || other.phone == phone)&&(identical(other.notes, notes) || other.notes == notes)&&(identical(other.paymentMethod, paymentMethod) || other.paymentMethod == paymentMethod));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is BookingDraft&&(identical(other.attemptId, attemptId) || other.attemptId == attemptId)&&(identical(other.professionalId, professionalId) || other.professionalId == professionalId)&&(identical(other.slot, slot) || other.slot == slot)&&(identical(other.locationType, locationType) || other.locationType == locationType)&&(identical(other.address, address) || other.address == address)&&(identical(other.verifiedPoint, verifiedPoint) || other.verifiedPoint == verifiedPoint)&&(identical(other.distanceKm, distanceKm) || other.distanceKm == distanceKm)&&(identical(other.accessNotes, accessNotes) || other.accessNotes == accessNotes)&&(identical(other.phone, phone) || other.phone == phone)&&(identical(other.notes, notes) || other.notes == notes)&&(identical(other.paymentMethod, paymentMethod) || other.paymentMethod == paymentMethod));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,attemptId,slot,locationType,address,verifiedPoint,distanceKm,accessNotes,phone,notes,paymentMethod);
+int get hashCode => Object.hash(runtimeType,attemptId,professionalId,slot,locationType,address,verifiedPoint,distanceKm,accessNotes,phone,notes,paymentMethod);
 
 @override
 String toString() {
-  return 'BookingDraft(attemptId: $attemptId, slot: $slot, locationType: $locationType, address: $address, verifiedPoint: $verifiedPoint, distanceKm: $distanceKm, accessNotes: $accessNotes, phone: $phone, notes: $notes, paymentMethod: $paymentMethod)';
+  return 'BookingDraft(attemptId: $attemptId, professionalId: $professionalId, slot: $slot, locationType: $locationType, address: $address, verifiedPoint: $verifiedPoint, distanceKm: $distanceKm, accessNotes: $accessNotes, phone: $phone, notes: $notes, paymentMethod: $paymentMethod)';
 }
 
 
@@ -51,7 +52,7 @@ abstract mixin class $BookingDraftCopyWith<$Res>  {
   factory $BookingDraftCopyWith(BookingDraft value, $Res Function(BookingDraft) _then) = _$BookingDraftCopyWithImpl;
 @useResult
 $Res call({
- String attemptId, AvailableSlot? slot, BookingLocationType? locationType, ClientAddress? address, GeoPoint? verifiedPoint, double? distanceKm, String accessNotes, String? phone, String notes, PaymentMethod paymentMethod
+ String attemptId, String? professionalId, AvailableSlot? slot, BookingLocationType? locationType, ClientAddress? address, GeoPoint? verifiedPoint, double? distanceKm, String accessNotes, String? phone, String notes, PaymentMethod paymentMethod
 });
 
 
@@ -68,10 +69,11 @@ class _$BookingDraftCopyWithImpl<$Res>
 
 /// Create a copy of BookingDraft
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? attemptId = null,Object? slot = freezed,Object? locationType = freezed,Object? address = freezed,Object? verifiedPoint = freezed,Object? distanceKm = freezed,Object? accessNotes = null,Object? phone = freezed,Object? notes = null,Object? paymentMethod = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? attemptId = null,Object? professionalId = freezed,Object? slot = freezed,Object? locationType = freezed,Object? address = freezed,Object? verifiedPoint = freezed,Object? distanceKm = freezed,Object? accessNotes = null,Object? phone = freezed,Object? notes = null,Object? paymentMethod = null,}) {
   return _then(_self.copyWith(
 attemptId: null == attemptId ? _self.attemptId : attemptId // ignore: cast_nullable_to_non_nullable
-as String,slot: freezed == slot ? _self.slot : slot // ignore: cast_nullable_to_non_nullable
+as String,professionalId: freezed == professionalId ? _self.professionalId : professionalId // ignore: cast_nullable_to_non_nullable
+as String?,slot: freezed == slot ? _self.slot : slot // ignore: cast_nullable_to_non_nullable
 as AvailableSlot?,locationType: freezed == locationType ? _self.locationType : locationType // ignore: cast_nullable_to_non_nullable
 as BookingLocationType?,address: freezed == address ? _self.address : address // ignore: cast_nullable_to_non_nullable
 as ClientAddress?,verifiedPoint: freezed == verifiedPoint ? _self.verifiedPoint : verifiedPoint // ignore: cast_nullable_to_non_nullable
@@ -165,10 +167,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String attemptId,  AvailableSlot? slot,  BookingLocationType? locationType,  ClientAddress? address,  GeoPoint? verifiedPoint,  double? distanceKm,  String accessNotes,  String? phone,  String notes,  PaymentMethod paymentMethod)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String attemptId,  String? professionalId,  AvailableSlot? slot,  BookingLocationType? locationType,  ClientAddress? address,  GeoPoint? verifiedPoint,  double? distanceKm,  String accessNotes,  String? phone,  String notes,  PaymentMethod paymentMethod)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _BookingDraft() when $default != null:
-return $default(_that.attemptId,_that.slot,_that.locationType,_that.address,_that.verifiedPoint,_that.distanceKm,_that.accessNotes,_that.phone,_that.notes,_that.paymentMethod);case _:
+return $default(_that.attemptId,_that.professionalId,_that.slot,_that.locationType,_that.address,_that.verifiedPoint,_that.distanceKm,_that.accessNotes,_that.phone,_that.notes,_that.paymentMethod);case _:
   return orElse();
 
 }
@@ -186,10 +188,10 @@ return $default(_that.attemptId,_that.slot,_that.locationType,_that.address,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String attemptId,  AvailableSlot? slot,  BookingLocationType? locationType,  ClientAddress? address,  GeoPoint? verifiedPoint,  double? distanceKm,  String accessNotes,  String? phone,  String notes,  PaymentMethod paymentMethod)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String attemptId,  String? professionalId,  AvailableSlot? slot,  BookingLocationType? locationType,  ClientAddress? address,  GeoPoint? verifiedPoint,  double? distanceKm,  String accessNotes,  String? phone,  String notes,  PaymentMethod paymentMethod)  $default,) {final _that = this;
 switch (_that) {
 case _BookingDraft():
-return $default(_that.attemptId,_that.slot,_that.locationType,_that.address,_that.verifiedPoint,_that.distanceKm,_that.accessNotes,_that.phone,_that.notes,_that.paymentMethod);case _:
+return $default(_that.attemptId,_that.professionalId,_that.slot,_that.locationType,_that.address,_that.verifiedPoint,_that.distanceKm,_that.accessNotes,_that.phone,_that.notes,_that.paymentMethod);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -206,10 +208,10 @@ return $default(_that.attemptId,_that.slot,_that.locationType,_that.address,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String attemptId,  AvailableSlot? slot,  BookingLocationType? locationType,  ClientAddress? address,  GeoPoint? verifiedPoint,  double? distanceKm,  String accessNotes,  String? phone,  String notes,  PaymentMethod paymentMethod)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String attemptId,  String? professionalId,  AvailableSlot? slot,  BookingLocationType? locationType,  ClientAddress? address,  GeoPoint? verifiedPoint,  double? distanceKm,  String accessNotes,  String? phone,  String notes,  PaymentMethod paymentMethod)?  $default,) {final _that = this;
 switch (_that) {
 case _BookingDraft() when $default != null:
-return $default(_that.attemptId,_that.slot,_that.locationType,_that.address,_that.verifiedPoint,_that.distanceKm,_that.accessNotes,_that.phone,_that.notes,_that.paymentMethod);case _:
+return $default(_that.attemptId,_that.professionalId,_that.slot,_that.locationType,_that.address,_that.verifiedPoint,_that.distanceKm,_that.accessNotes,_that.phone,_that.notes,_that.paymentMethod);case _:
   return null;
 
 }
@@ -221,13 +223,15 @@ return $default(_that.attemptId,_that.slot,_that.locationType,_that.address,_tha
 
 
 class _BookingDraft extends BookingDraft {
-  const _BookingDraft({required this.attemptId, this.slot, this.locationType, this.address, this.verifiedPoint, this.distanceKm, this.accessNotes = '', this.phone, this.notes = '', this.paymentMethod = PaymentMethod.cash}): super._();
+  const _BookingDraft({required this.attemptId, this.professionalId, this.slot, this.locationType, this.address, this.verifiedPoint, this.distanceKm, this.accessNotes = '', this.phone, this.notes = '', this.paymentMethod = PaymentMethod.cash}): super._();
   
 
 /// Idempotency key for `create_booking`. Renewed whenever the booking
 /// changes, so a retry of the same booking can never become a different
 /// one.
 @override final  String attemptId;
+/// Who the client asked for; null takes anyone who is free.
+@override final  String? professionalId;
 @override final  AvailableSlot? slot;
 @override final  BookingLocationType? locationType;
 @override final  ClientAddress? address;
@@ -251,16 +255,16 @@ _$BookingDraftCopyWith<_BookingDraft> get copyWith => __$BookingDraftCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _BookingDraft&&(identical(other.attemptId, attemptId) || other.attemptId == attemptId)&&(identical(other.slot, slot) || other.slot == slot)&&(identical(other.locationType, locationType) || other.locationType == locationType)&&(identical(other.address, address) || other.address == address)&&(identical(other.verifiedPoint, verifiedPoint) || other.verifiedPoint == verifiedPoint)&&(identical(other.distanceKm, distanceKm) || other.distanceKm == distanceKm)&&(identical(other.accessNotes, accessNotes) || other.accessNotes == accessNotes)&&(identical(other.phone, phone) || other.phone == phone)&&(identical(other.notes, notes) || other.notes == notes)&&(identical(other.paymentMethod, paymentMethod) || other.paymentMethod == paymentMethod));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _BookingDraft&&(identical(other.attemptId, attemptId) || other.attemptId == attemptId)&&(identical(other.professionalId, professionalId) || other.professionalId == professionalId)&&(identical(other.slot, slot) || other.slot == slot)&&(identical(other.locationType, locationType) || other.locationType == locationType)&&(identical(other.address, address) || other.address == address)&&(identical(other.verifiedPoint, verifiedPoint) || other.verifiedPoint == verifiedPoint)&&(identical(other.distanceKm, distanceKm) || other.distanceKm == distanceKm)&&(identical(other.accessNotes, accessNotes) || other.accessNotes == accessNotes)&&(identical(other.phone, phone) || other.phone == phone)&&(identical(other.notes, notes) || other.notes == notes)&&(identical(other.paymentMethod, paymentMethod) || other.paymentMethod == paymentMethod));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,attemptId,slot,locationType,address,verifiedPoint,distanceKm,accessNotes,phone,notes,paymentMethod);
+int get hashCode => Object.hash(runtimeType,attemptId,professionalId,slot,locationType,address,verifiedPoint,distanceKm,accessNotes,phone,notes,paymentMethod);
 
 @override
 String toString() {
-  return 'BookingDraft(attemptId: $attemptId, slot: $slot, locationType: $locationType, address: $address, verifiedPoint: $verifiedPoint, distanceKm: $distanceKm, accessNotes: $accessNotes, phone: $phone, notes: $notes, paymentMethod: $paymentMethod)';
+  return 'BookingDraft(attemptId: $attemptId, professionalId: $professionalId, slot: $slot, locationType: $locationType, address: $address, verifiedPoint: $verifiedPoint, distanceKm: $distanceKm, accessNotes: $accessNotes, phone: $phone, notes: $notes, paymentMethod: $paymentMethod)';
 }
 
 
@@ -271,7 +275,7 @@ abstract mixin class _$BookingDraftCopyWith<$Res> implements $BookingDraftCopyWi
   factory _$BookingDraftCopyWith(_BookingDraft value, $Res Function(_BookingDraft) _then) = __$BookingDraftCopyWithImpl;
 @override @useResult
 $Res call({
- String attemptId, AvailableSlot? slot, BookingLocationType? locationType, ClientAddress? address, GeoPoint? verifiedPoint, double? distanceKm, String accessNotes, String? phone, String notes, PaymentMethod paymentMethod
+ String attemptId, String? professionalId, AvailableSlot? slot, BookingLocationType? locationType, ClientAddress? address, GeoPoint? verifiedPoint, double? distanceKm, String accessNotes, String? phone, String notes, PaymentMethod paymentMethod
 });
 
 
@@ -288,10 +292,11 @@ class __$BookingDraftCopyWithImpl<$Res>
 
 /// Create a copy of BookingDraft
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? attemptId = null,Object? slot = freezed,Object? locationType = freezed,Object? address = freezed,Object? verifiedPoint = freezed,Object? distanceKm = freezed,Object? accessNotes = null,Object? phone = freezed,Object? notes = null,Object? paymentMethod = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? attemptId = null,Object? professionalId = freezed,Object? slot = freezed,Object? locationType = freezed,Object? address = freezed,Object? verifiedPoint = freezed,Object? distanceKm = freezed,Object? accessNotes = null,Object? phone = freezed,Object? notes = null,Object? paymentMethod = null,}) {
   return _then(_BookingDraft(
 attemptId: null == attemptId ? _self.attemptId : attemptId // ignore: cast_nullable_to_non_nullable
-as String,slot: freezed == slot ? _self.slot : slot // ignore: cast_nullable_to_non_nullable
+as String,professionalId: freezed == professionalId ? _self.professionalId : professionalId // ignore: cast_nullable_to_non_nullable
+as String?,slot: freezed == slot ? _self.slot : slot // ignore: cast_nullable_to_non_nullable
 as AvailableSlot?,locationType: freezed == locationType ? _self.locationType : locationType // ignore: cast_nullable_to_non_nullable
 as BookingLocationType?,address: freezed == address ? _self.address : address // ignore: cast_nullable_to_non_nullable
 as ClientAddress?,verifiedPoint: freezed == verifiedPoint ? _self.verifiedPoint : verifiedPoint // ignore: cast_nullable_to_non_nullable

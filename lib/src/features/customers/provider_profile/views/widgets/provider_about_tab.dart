@@ -4,12 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../../core/maps/external_maps.dart';
 import '../../../../../core/theme/app_theme.dart';
 import '../../../../../core/utils/formatters.dart';
+import '../../../../../core/widgets/app_avatar.dart';
 import '../../../../../core/widgets/skeleton/skeletons.dart';
 import '../../../../shared/authentication/models/profile_model.dart';
 import '../../../../shared/bookings/controllers/booking_controllers.dart';
 import '../../../../shared/bookings/models/booking_time.dart';
 import '../../../../shared/bookings/models/cancellation_policy.dart';
 import '../../../../shared/bookings/models/working_hours.dart';
+import '../../../../shared/professionals/controllers/professionals_controllers.dart';
+import '../../../../shared/professionals/models/professional.dart';
 import '../../../../shared/reviews/controllers/reviews_controllers.dart';
 import '../../../../shared/reviews/views/widgets/rating_summary.dart';
 import '../../../../shared/reviews/views/widgets/review_card.dart';
@@ -80,6 +83,7 @@ class ProviderAboutTab extends StatelessWidget {
           ),
         ),
       ),
+      _Team(providerId: profile.id),
       _Section(
         title: 'Location',
         child: mobileOnly
@@ -106,6 +110,81 @@ class ProviderAboutTab extends StatelessWidget {
         ),
       ),
     ];
+  }
+}
+
+/// The people clients can book here. Left out when only one person does,
+/// while it loads, and if it can't load: booking works without it.
+class _Team extends ConsumerWidget {
+  const _Team({required this.providerId});
+
+  static const double _itemWidth = 92;
+
+  final String providerId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final team = [
+      for (final person in ref.watch(teamProvider(providerId)).value ?? const <Professional>[])
+        if (person.isActive) person,
+    ];
+    if (team.length < 2) return const SizedBox.shrink();
+    final scheme = context.colorScheme;
+    return _Section(
+      title: 'Team',
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final person in team)
+              Semantics(
+                label: [person.name, ?person.title].join(', '),
+                excludeSemantics: true,
+                child: SizedBox(
+                  width: _itemWidth,
+                  child: Column(
+                    children: [
+                      AppAvatar(name: person.name, url: person.photoUrl, size: 64),
+                      const SizedBox(height: 8),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: Text(
+                          person.name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            height: 1.2,
+                            fontWeight: FontWeight.w700,
+                            color: scheme.onSurface,
+                          ),
+                        ),
+                      ),
+                      if (person.title case final title?)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(4, 2, 4, 0),
+                          child: Text(
+                            title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 12,
+                              height: 1.25,
+                              color: scheme.onSurface.withValues(alpha: 0.6),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
   }
 }
 

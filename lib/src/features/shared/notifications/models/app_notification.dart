@@ -18,6 +18,9 @@ enum NotificationKind {
   bookingNoShow('booking_no_show', Icons.person_off_outlined),
   bookingReminder('booking_reminder', Icons.alarm_rounded),
 
+  /// Client: the salon gave the booking to another professional.
+  bookingUpdated('booking_updated', Icons.swap_horiz_rounded),
+
   /// Provider: a client reviewed one of their bookings.
   reviewReceived('review_received', Icons.star_rounded),
 
@@ -65,7 +68,7 @@ enum NotificationKind {
         bookingNew || bookingConfirmed || bookingCompleted => AppTheme.success,
         bookingRequest || bookingRequestReminder || bookingRequested => AppTheme.warning,
         bookingDeclined || bookingCancelled || bookingNoShow => AppTheme.destructive,
-        bookingReminder || reviewReply => scheme.primary,
+        bookingReminder || bookingUpdated || reviewReply => scheme.primary,
         paymentsReady || payoutPaid || paymentRefunded => AppTheme.success,
         paymentsActionNeeded || bookingDisputed => AppTheme.warning,
         payoutFailed => AppTheme.destructive,

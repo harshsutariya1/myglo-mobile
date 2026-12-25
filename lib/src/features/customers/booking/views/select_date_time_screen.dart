@@ -1,11 +1,13 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show OverflowBoxFit, RenderAbstractViewport;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/routing/app_router.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../core/widgets/app_avatar.dart';
 import '../../../../core/widgets/skeleton/skeletons.dart';
 import '../../../../core/widgets/snackbar_utils.dart';
 import '../../../shared/bookings/controllers/booking_controllers.dart';
@@ -13,11 +15,14 @@ import '../../../shared/bookings/models/available_slot.dart';
 import '../../../shared/bookings/models/booking_failure.dart';
 import '../../../shared/bookings/models/booking_settings.dart';
 import '../../../shared/bookings/models/booking_time.dart';
+import '../../../shared/bookings/views/widgets/booking_summary.dart';
+import '../../../shared/professionals/controllers/professionals_controllers.dart';
 import '../../provider_profile/controllers/public_provider_profile_controller.dart';
 import '../../provider_profile/views/widgets/provider_profile_header.dart';
 import '../../provider_profile/views/widgets/section_states.dart';
 import '../controllers/availability_controller.dart';
 import '../controllers/booking_draft_controller.dart';
+import '../controllers/booking_team_controller.dart';
 import '../controllers/checkout_controller.dart';
 import '../controllers/service_selection_controller.dart';
 import '../models/empty_day_reason.dart';
@@ -25,15 +30,17 @@ import '../models/service_selection.dart';
 import 'booking_flow_navigation.dart';
 import 'widgets/booking_calendar.dart';
 import 'widgets/booking_flow_scaffold.dart';
+import 'widgets/professional_picker.dart';
 import 'widgets/time_slot_grid.dart';
 
 /// Shown when a chosen time stops being available while the client is still
 /// deciding (someone else booked it, or the provider changed their hours).
 const String slotTakenMessage = 'That time is no longer available. Please pick another.';
 
-/// Step 2: pick a day on the calendar, then a start time.
+/// Step 2: pick who the booking is with (when the salon has a choice of
+/// professionals for these services), a day, then a start time.
 ///
-/// Times come from the provider's working hours, existing bookings (with the
+/// Times come from the chosen professional's working hours, or everyone's, existing bookings (with the
 /// provider's buffer), time off, minimum notice and booking window, all worked
 /// out by the server. They update live: if the provider blocks out time or
 /// someone else books while the client is deciding, the grid refreshes and a
@@ -48,13 +55,22 @@ class SelectDateTimeScreen extends ConsumerStatefulWidget {
 }
 
 class _SelectDateTimeScreenState extends ConsumerState<SelectDateTimeScreen> {
+  static const double _pageMargin = 20;
+
   String get _providerId => widget.providerId;
 
   /// First day of the month on show; null until settings load.
   DateTime? _month;
   DateTime? _selectedDay;
   bool _autoAdvanced = false;
+
+  /// The professional whose empty month moved the calendar on, if it did.
+  /// Others may still have times in the month that was skipped.
+  String? _advancedFor;
   late final AppLifecycleListener _lifecycle;
+
+  /// The heading over the times, to bring them into view.
+  final GlobalKey _timesKey = GlobalKey();
 
   @override
   void initState() {
@@ -69,7 +85,13 @@ class _SelectDateTimeScreenState extends ConsumerState<SelectDateTimeScreen> {
     super.dispose();
   }
 
-  SlotRequest _requestFor(DateTime month, DateTime today, DateTime lastDay, ServiceSelection selection) {
+  SlotRequest _requestFor(
+    DateTime month,
+    DateTime today,
+    DateTime lastDay,
+    ServiceSelection selection,
+    String? professionalId,
+  ) {
     final monthStart = DateTime.utc(month.year, month.month);
     final monthEnd = DateTime.utc(month.year, month.month + 1, 0);
     return SlotRequest(
@@ -77,13 +99,63 @@ class _SelectDateTimeScreenState extends ConsumerState<SelectDateTimeScreen> {
       serviceIds: [for (final service in selection.services) service.id],
       from: monthStart.isBefore(today) ? today : monthStart,
       to: monthEnd.isAfter(lastDay) ? lastDay : monthEnd,
+      professionalId: professionalId,
     );
+  }
+
+  /// Shows someone else's times. Stays on the day being looked at, so the
+  /// client can compare people.
+  void _selectProfessional(String? id, DateTime? day) {
+    ref.read(bookingDraftProvider(_providerId).notifier).selectProfessional(id);
+    setState(() {
+      _selectedDay = day;
+      if (_advancedFor != null) {
+        // Back to where the calendar was before it moved on for them.
+        _advancedFor = null;
+        _autoAdvanced = false;
+        _month = null;
+        _selectedDay = null;
+      }
+    });
+  }
+
+  /// The professional the client asked for can't do this booking any more:
+  /// they stopped taking bookings, or the services changed.
+  void _dropProfessional(BookingTeam team, String id) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || ref.read(bookingDraftProvider(_providerId)).professionalId != id) return;
+      ref.read(bookingDraftProvider(_providerId).notifier).selectProfessional(null);
+      final name = team.everyone.where((person) => person.id == id).firstOrNull?.firstName ?? 'That professional';
+      context.showAppSnackBar("$name can't do this booking, so we're showing everyone who can.");
+    });
+  }
+
+  /// Shows [day]'s times, scrolling to them if they're off screen: below the
+  /// calendar they can be out of sight, more so with professionals above it.
+  void _selectDay(DateTime day) {
+    setState(() => _selectedDay = day);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final heading = _timesKey.currentContext;
+      if (heading == null || !heading.mounted) return;
+      final position = Scrollable.of(heading).position;
+      final viewport = RenderAbstractViewport.of(heading.findRenderObject());
+      final top = viewport.getOffsetToReveal(heading.findRenderObject()!, 0).offset;
+      // Already leaves room for a couple of rows of times.
+      if (top <= position.pixels + position.viewportDimension * 0.7) return;
+      final target = (top - position.viewportDimension * 0.45).clamp(position.minScrollExtent, position.maxScrollExtent);
+      if (MediaQuery.disableAnimationsOf(context)) {
+        position.jumpTo(target);
+      } else {
+        position.animateTo(target, duration: const Duration(milliseconds: 280), curve: Curves.easeOutCubic);
+      }
+    });
   }
 
   void _changeMonth(DateTime current, int delta) {
     setState(() {
       _month = DateTime.utc(current.year, current.month + delta);
       _selectedDay = null;
+      _advancedFor = null;
     });
   }
 
@@ -104,6 +176,11 @@ class _SelectDateTimeScreenState extends ConsumerState<SelectDateTimeScreen> {
     final settingsAsync = ref.watch(bookingSettingsProvider(_providerId));
     final provider = ref.watch(publicProviderProfileProvider(_providerId)).value;
     final slot = draft.slot;
+    final team = ref.watch(bookingTeamProvider(_providerId)).value;
+    final person = team != null && team.isTeam ? team.certain : null;
+    if (team != null && draft.professionalId != null && team.chosen == null && !_bookingChosenTime) {
+      _dropProfessional(team, draft.professionalId!);
+    }
 
     final footer = BookingFooter(
       actionLabel: 'Continue',
@@ -111,7 +188,7 @@ class _SelectDateTimeScreenState extends ConsumerState<SelectDateTimeScreen> {
       summary: BookingFooterSummary(
         caption: slot == null
             ? '${selection.countLabel} · ${Formatters.duration(selection.totalMinutes)}'
-            : Formatters.dateShort(slot.local),
+            : [Formatters.dateShort(slot.local), ?person?.firstName].join(' · '),
         value: slot == null ? 'Pick a time' : Formatters.timeRange(slot.local, slot.localEnd(selection.totalMinutes)),
       ),
     );
@@ -130,6 +207,7 @@ class _SelectDateTimeScreenState extends ConsumerState<SelectDateTimeScreen> {
               message: "This provider isn't taking online bookings at the moment. Check back soon, or contact them directly.",
             ),
           ),
+        AsyncValue(value: _?) when team != null && team.nobodyDoesAll => _NobodyDoesAllView(selection: selection),
         AsyncValue(:final value?) => _buildPicker(context, value, selection),
         AsyncData() => const _CenteredState(
             child: SectionEmptyView(
@@ -154,7 +232,9 @@ class _SelectDateTimeScreenState extends ConsumerState<SelectDateTimeScreen> {
     final today = BookingTime.todayIn(settings.timeZone);
     final lastDay = settings.lastBookableDay(today);
     final month = _month ?? DateTime.utc(today.year, today.month);
-    final request = _requestFor(month, today, lastDay, selection);
+    final teamAsync = ref.watch(bookingTeamProvider(_providerId));
+    final team = teamAsync.value;
+    final request = _requestFor(month, today, lastDay, selection, team?.chosen?.id);
     final slotsAsync = ref.watch(availableSlotsProvider(request));
     final calendar = slotsAsync.value;
     final draft = ref.watch(bookingDraftProvider(_providerId));
@@ -181,7 +261,9 @@ class _SelectDateTimeScreenState extends ConsumerState<SelectDateTimeScreen> {
         if (!_autoAdvanced && _month == null && loaded.isEmpty && !nextMonth.isAfter(lastDay)) {
           setState(() {
             _autoAdvanced = true;
+            _advancedFor = request.professionalId;
             _month = nextMonth;
+            _selectedDay = null;
           });
         }
       });
@@ -205,11 +287,12 @@ class _SelectDateTimeScreenState extends ConsumerState<SelectDateTimeScreen> {
         }
       },
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+        padding: const EdgeInsets.fromLTRB(_pageMargin, 4, _pageMargin, 28),
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
           _SelectionSummary(selection: selection, onEdit: () => popBookingFlowTo(context, AppRoute.selectServices)),
           const SizedBox(height: 18),
+          ..._buildProfessionals(context, teamAsync, selectedDay),
           Container(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
             decoration: BoxDecoration(
@@ -223,12 +306,13 @@ class _SelectDateTimeScreenState extends ConsumerState<SelectDateTimeScreen> {
               selectedDay: selectedDay,
               loading: calendar == null,
               hasSlots: (day) => calendar?.hasSlotsOn(day) ?? false,
-              onSelectDay: (day) => setState(() => _selectedDay = day),
+              onSelectDay: _selectDay,
               onChangeMonth: (delta) => _changeMonth(month, delta),
             ),
           ),
           const SizedBox(height: 22),
           _DayHeader(
+            key: _timesKey,
             day: selectedDay,
             count: daySlots.length,
             refreshing: slotsAsync.isLoading && calendar != null,
@@ -238,6 +322,61 @@ class _SelectDateTimeScreenState extends ConsumerState<SelectDateTimeScreen> {
         ],
       ),
     );
+  }
+
+  /// Who the booking is with: a row of faces when there's a choice, their
+  /// name when only one person does these services, nothing for a provider
+  /// who works alone.
+  List<Widget> _buildProfessionals(BuildContext context, AsyncValue<BookingTeam> async, DateTime? selectedDay) {
+    final team = async.value;
+    if (team == null) {
+      if (async.hasError) {
+        return [
+          _TeamNotLoaded(onRetry: () => ref.invalidate(teamProvider(_providerId))),
+          const SizedBox(height: 18),
+        ];
+      }
+      return const [ProfessionalPickerSkeleton(), SizedBox(height: 18)];
+    }
+    if (!team.isTeam) return const [];
+    if (!team.hasChoice) {
+      final person = team.eligible.single;
+      return [
+        BookingDetailRow(
+          icon: Icons.person_outline_rounded,
+          leading: AppAvatar(name: person.name, url: person.photoUrl, size: BookingDetailRow.leadingSize),
+          title: 'With ${person.name}',
+          subtitle: person.title,
+        ),
+        const SizedBox(height: 18),
+      ];
+    }
+    return [
+      Semantics(
+        header: true,
+        child: Text(
+          'Who with?',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.2,
+            color: context.colorScheme.onSurface,
+          ),
+        ),
+      ),
+      const SizedBox(height: 6),
+      // Runs to the screen edges, past the page's own margin.
+      _FullBleed(
+        margin: _pageMargin,
+        child: ProfessionalPicker(
+          professionals: team.eligible,
+          selectedId: team.chosen?.id,
+          edgePadding: _pageMargin,
+          onSelected: (id) => _selectProfessional(id, selectedDay),
+        ),
+      ),
+      const SizedBox(height: 14),
+    ];
   }
 
   Widget _buildTimes(
@@ -274,15 +413,25 @@ class _SelectDateTimeScreenState extends ConsumerState<SelectDateTimeScreen> {
       );
     }
 
+    final team = ref.watch(bookingTeamProvider(_providerId)).value;
+    final chosen = team?.chosen;
+    // Someone else may well be free when the one they asked for isn't.
+    final anyone = chosen == null || !team!.hasChoice ? null : () => _selectProfessional(null, selectedDay);
+
     final nextMonth = DateTime.utc(month.year, month.month + 1);
     final canGoForward = !nextMonth.isAfter(lastDay);
     if (calendar.isEmpty) {
       return _NoTimes(
         icon: Icons.event_busy_rounded,
-        title: 'No availability in ${Formatters.monthYear(month)}',
-        message: canGoForward
-            ? 'Everything is booked or closed this month. Try next month.'
-            : "This provider hasn't any free times left in their booking window.",
+        title: chosen == null
+            ? 'No availability in ${Formatters.monthYear(month)}'
+            : '${chosen.firstName} has no free times in ${Formatters.monthYear(month)}',
+        message: chosen != null
+            ? 'Try ${canGoForward ? 'next month, or ' : ''}someone else.'
+            : canGoForward
+                ? 'Everything is booked or closed this month. Try next month.'
+                : "This provider hasn't any free times left in their booking window.",
+        onAnyone: anyone,
         actionLabel: canGoForward ? 'View ${Formatters.monthYear(nextMonth)}' : null,
         onAction: canGoForward ? () => _changeMonth(month, 1) : null,
         footer: _HoursHint(providerId: _providerId),
@@ -302,6 +451,7 @@ class _SelectDateTimeScreenState extends ConsumerState<SelectDateTimeScreen> {
       hours: ref.watch(workingHoursProvider(_providerId)).value,
       settings: settings,
       durationMinutes: selection.totalMinutes,
+      professionals: team == null || !team.isTeam ? const [] : [if (chosen != null) chosen else ...team.eligible],
     );
     final nextDay = calendar.firstDayFrom(selectedDay.add(const Duration(days: 1)));
     return _NoTimes(
@@ -310,6 +460,7 @@ class _SelectDateTimeScreenState extends ConsumerState<SelectDateTimeScreen> {
       message: reason.message,
       actionLabel: nextDay == null ? null : 'Next available: ${Formatters.dateShort(nextDay)}',
       onAction: nextDay == null ? null : () => setState(() => _selectedDay = nextDay),
+      onAnyone: anyone,
     );
   }
 }
@@ -373,6 +524,7 @@ class _SelectionSummary extends StatelessWidget {
 
 class _DayHeader extends StatelessWidget {
   const _DayHeader({
+    super.key,
     required this.day,
     required this.count,
     required this.refreshing,
@@ -415,6 +567,7 @@ class _NoTimes extends StatelessWidget {
     required this.message,
     this.actionLabel,
     this.onAction,
+    this.onAnyone,
     this.footer,
   });
 
@@ -423,6 +576,9 @@ class _NoTimes extends StatelessWidget {
   final String message;
   final String? actionLabel;
   final VoidCallback? onAction;
+
+  /// Shows everyone's times instead of the chosen professional's.
+  final VoidCallback? onAnyone;
   final Widget? footer;
 
   @override
@@ -462,7 +618,101 @@ class _NoTimes extends StatelessWidget {
               child: Text(actionLabel!),
             ),
           ],
+          if (onAnyone != null)
+            TextButton(
+              onPressed: onAnyone,
+              style: TextButton.styleFrom(
+                foregroundColor: scheme.secondary,
+                textStyle: const TextStyle(fontFamily: AppTheme.fontFamily, fontSize: 14, fontWeight: FontWeight.w700),
+              ),
+              child: const Text('See anyone who is free'),
+            ),
           ?footer,
+        ],
+      ),
+    );
+  }
+}
+
+/// [child] stretched over the page's side margins.
+class _FullBleed extends StatelessWidget {
+  const _FullBleed({required this.margin, required this.child});
+
+  final double margin;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth + margin * 2;
+        return OverflowBox(
+          fit: OverflowBoxFit.deferToChild,
+          minWidth: width,
+          maxWidth: width,
+          child: child,
+        );
+      },
+    );
+  }
+}
+
+/// The team didn't load. Booking still works, with anyone who is free.
+class _TeamNotLoaded extends StatelessWidget {
+  const _TeamNotLoaded({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
+    return Row(
+      children: [
+        Icon(Icons.groups_outlined, size: 20, color: scheme.secondary),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            "The team didn't load. You can still book anyone who is free.",
+            style: TextStyle(fontSize: 13.5, height: 1.35, color: scheme.onSurface.withValues(alpha: 0.65)),
+          ),
+        ),
+        TextButton(
+          onPressed: onRetry,
+          style: TextButton.styleFrom(
+            foregroundColor: scheme.secondary,
+            textStyle: const TextStyle(fontFamily: AppTheme.fontFamily, fontSize: 13.5, fontWeight: FontWeight.w700),
+          ),
+          child: const Text('Try again'),
+        ),
+      ],
+    );
+  }
+}
+
+/// Several people work here, but one person does a whole booking and nobody
+/// does all of these services.
+class _NobodyDoesAllView extends StatelessWidget {
+  const _NobodyDoesAllView({required this.selection});
+
+  final ServiceSelection selection;
+
+  @override
+  Widget build(BuildContext context) {
+    return _CenteredState(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SectionEmptyView(
+            icon: Icons.group_off_outlined,
+            title: selection.count == 1 ? 'Nobody is taking bookings for this' : 'Nobody does all of these together',
+            message: selection.count == 1
+                ? 'Choose a different service, or check back soon.'
+                : 'Different people do these services. Book them one at a time.',
+          ),
+          FilledButton(
+            onPressed: () => popBookingFlowTo(context, AppRoute.selectServices),
+            child: const Text('Change services'),
+          ),
         ],
       ),
     );

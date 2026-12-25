@@ -80,6 +80,7 @@ class ProviderScheduleRepository {
     required DateTime startsAt,
     required DateTime endsAt,
     String? reason,
+    String? professionalId,
   }) async {
     try {
       final row = await _client
@@ -89,6 +90,7 @@ class ProviderScheduleRepository {
             'starts_at': startsAt.toUtc().toIso8601String(),
             'ends_at': endsAt.toUtc().toIso8601String(),
             'reason': reason,
+            'professional_id': professionalId,
           })
           .select()
           .single();

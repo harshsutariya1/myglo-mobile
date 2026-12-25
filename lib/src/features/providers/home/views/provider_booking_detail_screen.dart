@@ -15,6 +15,7 @@ import '../../../shared/bookings/views/widgets/booking_overview.dart';
 import '../../../shared/bookings/views/widgets/booking_status_banner.dart';
 import '../../../shared/bookings/views/widgets/booking_summary.dart';
 import '../../../shared/reviews/views/widgets/booking_review_section.dart';
+import 'widgets/assign_professional_sheet.dart';
 import 'widgets/provider_booking_sheets.dart';
 
 /// One of the provider's bookings, kept live, with whatever can be done next:
@@ -56,6 +57,14 @@ class _ProviderBookingDetailScreenState extends ConsumerState<ProviderBookingDet
         !updated.paidInApp && updated.paymentStatus == PaymentStatus.paid ? 'Completed and marked as paid' : 'Appointment completed',
       ProviderBookingAction.noShow => 'Marked as a no-show',
     });
+  }
+
+  Future<void> _changeProfessional(Booking booking) async {
+    final updated = await showAssignProfessionalSheet(context, booking: booking);
+    if (updated == null || !mounted) return;
+    context.showAppSnackBar(
+      '${updated.professionalName} will take this booking. ${booking.clientName} has been notified.',
+    );
   }
 
   Future<void> _recordPayment(Booking booking) async {
@@ -113,6 +122,7 @@ class _ProviderBookingDetailScreenState extends ConsumerState<ProviderBookingDet
                 BookingOverviewCard(
                   booking: booking,
                   forProvider: true,
+                  onChangeProfessional: booking.status.isActive ? () => _changeProfessional(booking) : null,
                   trailingRows: [
                     Divider(height: 26, thickness: 1, color: scheme.onSurface.withValues(alpha: 0.07)),
                     BookingDetailRow(

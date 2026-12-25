@@ -12,7 +12,7 @@ import '../../../../shared/bookings/models/booking_enums.dart';
 import '../../../../shared/bookings/models/booking_repository.dart';
 import '../../../../shared/bookings/models/booking_time.dart';
 
-const BookingListKey homeUpcomingBookingsKey = (party: BookingParty.client, scope: BookingListScope.upcoming);
+const BookingListKey homeUpcomingBookingsKey = (party: BookingParty.client, scope: BookingListScope.upcoming, professionalId: null);
 
 /// The client's next appointment, kept live. Shows nothing while loading,
 /// when there's nothing booked, or if bookings can't be loaded (the Bookings
@@ -87,13 +87,15 @@ class NextAppointmentCard extends StatelessWidget {
     final pending = booking.status == BookingStatus.pending;
     final statusColor = pending ? AppTheme.warning : AppTheme.success;
     final statusLabel = pending ? 'Awaiting confirmation' : 'Confirmed';
+    final professional = booking.professionalName;
+    final who = professional == null ? booking.providerName : '$professional at ${booking.providerName}';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Semantics(
           button: true,
-          label: 'Up next: ${booking.servicesSummary} with ${booking.providerName}, $day, $time, $statusLabel',
+          label: 'Up next: ${booking.servicesSummary} with $who, $day, $time, $statusLabel',
           excludeSemantics: true,
           child: Material(
             color: _ink,
@@ -185,7 +187,7 @@ class NextAppointmentCard extends StatelessWidget {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              booking.providerName,
+                              who,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(

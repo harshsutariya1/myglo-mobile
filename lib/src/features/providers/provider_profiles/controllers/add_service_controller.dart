@@ -6,6 +6,8 @@ import '../../../../core/utils/app_logger.dart';
 import '../models/service_model.dart';
 import '../models/service_repository.dart';
 import '../../../shared/authentication/controllers/user_profile_provider.dart';
+import '../../../shared/bookings/models/booking_failure.dart';
+import '../../team/controllers/team_controllers.dart';
 import 'provider_services_controller.dart';
 
 part 'add_service_controller.g.dart';
@@ -17,10 +19,27 @@ class AddServiceController extends _$AddServiceController {
     // Initial state
   }
 
+  /// Whether the last save also stored who does the service. The service
+  /// itself is saved first, so this can fail on its own.
+  bool professionalsSaved = true;
+
+  Future<void> _saveProfessionals(String serviceId, Set<String>? professionalIds) async {
+    professionalsSaved = true;
+    if (professionalIds == null) return;
+    try {
+      await ref.read(teamActionsProvider).setServiceProfessionals(serviceId, professionalIds);
+    } on BookingFailure {
+      // Already reported; the service is live, so only this part is missing.
+      professionalsSaved = false;
+    }
+  }
+
   /// Row id reused across re-submissions of the same service so a retry after a
   /// dropped connection cannot create a duplicate. Cleared once it succeeds.
   String? _pendingServiceId;
 
+  /// Creates a service. [professionalIds] are the ones who do it, among
+  /// those who don't do every service (null leaves that alone).
   Future<bool> addService({
     required String name,
     required String description,
@@ -29,6 +48,7 @@ class AddServiceController extends _$AddServiceController {
     String? category,
     File? imageFile,
     String? existingImageUrl,
+    Set<String>? professionalIds,
   }) async {
     final userProfile = await ref.read(userProfileProvider.future);
     if (userProfile == null) {
@@ -51,9 +71,10 @@ class AddServiceController extends _$AddServiceController {
         imageUrl = await repository.uploadServiceImage(imagePath, imageFile);
       }
 
+      final serviceId = _pendingServiceId ??= const Uuid().v4();
       try {
         await repository.createService(
-          id: _pendingServiceId ??= const Uuid().v4(),
+          id: serviceId,
           providerId: userProfile.rawUser.id,
           name: name,
           description: description,
@@ -72,7 +93,8 @@ class AddServiceController extends _$AddServiceController {
         }
         rethrow;
       }
-      
+      await _saveProfessionals(serviceId, professionalIds);
+
       AppLogger.i('AddServiceController: Service "$name" added successfully', tag: 'AddService');
       // Invalidate the provider services so the profile screen refreshes
       ref.invalidate(providerServicesProvider(userProfile.rawUser.id));
@@ -99,6 +121,7 @@ class AddServiceController extends _$AddServiceController {
     String? category,
     File? newImage,
     bool removeImage = false,
+    Set<String>? professionalIds,
   }) async {
     final userProfile = await ref.read(userProfileProvider.future);
     if (userProfile == null || userProfile.rawUser.id != original.providerId) {
@@ -132,6 +155,7 @@ class AddServiceController extends _$AddServiceController {
       if (imageUrl != original.imageUrl) {
         await repository.removeImageIfUnused(original.imageUrl);
       }
+      await _saveProfessionals(original.id, professionalIds);
 
       AppLogger.i('AddServiceController: Service ${original.id} updated', tag: 'AddService');
       ref.invalidate(providerServicesProvider(original.providerId));

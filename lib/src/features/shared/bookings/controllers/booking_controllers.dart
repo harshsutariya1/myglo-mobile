@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/utils/app_logger.dart';
 import '../../authentication/controllers/user_profile_provider.dart';
+import '../../professionals/models/professional.dart';
 import '../models/availability_repository.dart';
 import '../models/booking.dart';
 import '../models/booking_failure.dart';
@@ -46,8 +47,9 @@ final bookingDetailsProvider = FutureProvider.autoDispose.family<Booking?, Strin
   return ref.watch(bookingRepositoryProvider).getBooking(bookingId);
 });
 
-/// Which list of bookings: whose side, and which slice.
-typedef BookingListKey = ({BookingParty party, BookingListScope scope});
+/// Which list of bookings: whose side, which slice, and (for a provider)
+/// whether only one professional's.
+typedef BookingListKey = ({BookingParty party, BookingListScope scope, String? professionalId});
 
 /// A loaded list of bookings, possibly with more to fetch.
 class BookingPage {
@@ -103,6 +105,7 @@ class BookingListController extends AsyncNotifier<BookingPage> {
           party: key.party,
           userId: userId,
           scope: key.scope,
+          professionalId: key.professionalId,
           limit: limit,
         );
     return BookingPage(items: items, hasMore: items.length == limit);
@@ -121,6 +124,7 @@ class BookingListController extends AsyncNotifier<BookingPage> {
             party: key.party,
             userId: userId,
             scope: key.scope,
+            professionalId: key.professionalId,
             after: current.items.last,
             limit: pageSize,
           );
@@ -138,6 +142,12 @@ class BookingListController extends AsyncNotifier<BookingPage> {
     }
   }
 }
+
+/// The provider's professionals, and whether each could take this booking.
+final professionalOptionsProvider =
+    FutureProvider.autoDispose.family<List<ProfessionalOption>, String>((ref, bookingId) {
+  return ref.watch(bookingRepositoryProvider).professionalOptions(bookingId);
+});
 
 /// Booking lifecycle actions. Each returns the updated booking or throws a
 /// [BookingFailure] whose message can be shown as is.
@@ -167,6 +177,9 @@ class BookingActions {
 
   Future<Booking> recordCashPayment(String bookingId) =>
       _run(bookingId, () => _repository.recordCashPayment(bookingId));
+
+  Future<Booking> assignProfessional(String bookingId, String professionalId) =>
+      _run(bookingId, () => _repository.assignProfessional(bookingId, professionalId));
 
   Future<Booking> _run(String bookingId, Future<Booking> Function() action) async {
     try {

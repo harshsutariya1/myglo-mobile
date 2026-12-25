@@ -68,13 +68,20 @@ class ProviderScheduleActions {
         return saved;
       });
 
-  Future<TimeOffBlock> addTimeOff({required DateTime startsAt, required DateTime endsAt, String? reason}) =>
+  /// Adds time off for [professionalId], or for the whole salon.
+  Future<TimeOffBlock> addTimeOff({
+    required DateTime startsAt,
+    required DateTime endsAt,
+    String? reason,
+    String? professionalId,
+  }) =>
       _guard(() async {
         final block = await _repository.addTimeOff(
           providerId: _providerId(),
           startsAt: startsAt,
           endsAt: endsAt,
           reason: reason,
+          professionalId: professionalId,
         );
         _ref.invalidate(ownTimeOffProvider);
         return block;

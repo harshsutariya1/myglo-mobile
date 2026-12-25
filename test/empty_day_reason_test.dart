@@ -2,6 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:myglo/src/features/customers/booking/models/empty_day_reason.dart';
 import 'package:myglo/src/features/shared/bookings/models/booking_settings.dart';
 import 'package:myglo/src/features/shared/bookings/models/working_hours.dart';
+import 'package:myglo/src/features/shared/professionals/models/professional.dart';
+
+import 'support/professional_fixtures.dart';
 
 /// Wednesday 7 October 2026, provider-local midnight.
 final _wednesday = DateTime.utc(2026, 10, 7);
@@ -21,15 +24,50 @@ EmptyDayReason _explain({
   bool hoursLoaded = true,
   ProviderBookingSettings settings = _settings,
   int duration = 30,
+  List<Professional> professionals = const [],
 }) => EmptyDayReason.explain(
   day: day ?? _wednesday,
   now: now,
   hours: hoursLoaded ? hours ?? _weekdays : null,
   settings: settings,
   durationMinutes: duration,
+  professionals: professionals,
 );
 
 void main() {
+  group('with professionals', () {
+    final morning = DateTime.utc(2026, 10, 7, 8);
+
+    test('a day the chosen one has off', () {
+      // Mia works Mondays and Tuesdays.
+      final reason = _explain(now: morning, professionals: [mia]);
+      expect(reason.title, "Mia doesn't work on Wednesdays");
+    });
+
+    test('a day nobody who does the services works', () {
+      final other = mia.copyWith(id: 'pro-2', name: 'Ann');
+      expect(_explain(now: morning, professionals: [mia, other]).title, 'Nobody works on Wednesdays');
+    });
+
+    test('the salon being closed comes first', () {
+      final reason = _explain(day: DateTime.utc(2026, 10, 10), now: morning, professionals: [mia]);
+      expect(reason.title, 'Closed on Saturdays');
+    });
+
+    test('hours too short for the services are theirs, not the salon', () {
+      final tuesday = DateTime.utc(2026, 10, 13);
+      // 12:00 to 5:00 pm once the salon's closing time counts.
+      final reason = _explain(day: tuesday, now: morning, duration: 6 * 60, professionals: [mia]);
+      expect(reason.message, contains("Mia's hours on Tuesdays are too short"));
+    });
+
+    test('booked out, or finished for today', () {
+      expect(_explain(now: morning, professionals: const [olive]).title, 'Olive is fully booked on Wednesday');
+      final evening = _explain(now: DateTime.utc(2026, 10, 7, 18), professionals: const [olive]);
+      expect(evening.title, 'Olive has finished for today');
+    });
+  });
+
   test('falls back to the general message while hours are loading', () {
     final reason = _explain(now: DateTime.utc(2026, 10, 7, 10), hoursLoaded: false);
     expect(reason.title, 'No times on Wednesday');

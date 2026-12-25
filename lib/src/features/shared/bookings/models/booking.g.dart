@@ -111,6 +111,10 @@ _Booking _$BookingFromJson(Map<String, dynamic> json) => _Booking(
   refundPendingCents: (json['refund_pending_cents'] as num?)?.toInt() ?? 0,
   settlementStatus: json['settlement_status'] as String?,
   payoutCents: (json['payout_cents'] as num?)?.toInt(),
+  professionalId: json['professional_id'] as String?,
+  professionalName: json['professional_name'] as String?,
+  professionalPhotoUrl: json['professional_photo_url'] as String?,
+  professionalRequested: json['professional_requested'] as bool? ?? false,
 );
 
 Map<String, dynamic> _$BookingToJson(_Booking instance) => <String, dynamic>{
@@ -170,6 +174,10 @@ Map<String, dynamic> _$BookingToJson(_Booking instance) => <String, dynamic>{
   'refund_pending_cents': instance.refundPendingCents,
   'settlement_status': instance.settlementStatus,
   'payout_cents': instance.payoutCents,
+  'professional_id': instance.professionalId,
+  'professional_name': instance.professionalName,
+  'professional_photo_url': instance.professionalPhotoUrl,
+  'professional_requested': instance.professionalRequested,
 };
 
 const _$BookingStatusEnumMap = {

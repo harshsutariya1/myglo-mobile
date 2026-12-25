@@ -24,9 +24,13 @@ import 'package:myglo/src/features/shared/authentication/models/user_role.dart';
 import 'package:myglo/src/features/shared/bookings/controllers/booking_controllers.dart';
 import 'package:myglo/src/features/shared/bookings/models/booking_settings.dart';
 import 'package:myglo/src/features/shared/bookings/models/working_hours.dart';
+import 'package:myglo/src/features/shared/professionals/controllers/professionals_controllers.dart';
+import 'package:myglo/src/features/shared/professionals/models/professional.dart';
 import 'package:myglo/src/features/shared/reviews/controllers/reviews_controllers.dart';
 import 'package:myglo/src/features/shared/reviews/models/review.dart';
 import 'package:myglo/src/features/shared/reviews/models/review_summary.dart';
+
+import 'support/professional_fixtures.dart';
 
 const _id = 'prov-1';
 
@@ -81,6 +85,7 @@ Future<void> _pump(
   ReviewSummary reviewSummary = ReviewSummary.empty,
   List<Review> reviews = const [],
   SystemBridge system = const MethodChannelSystemBridge(),
+  List<Professional> team = const [],
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -95,6 +100,7 @@ Future<void> _pump(
         servicePostsProvider.overrideWith((ref, serviceId) => const []),
         bookingSettingsProvider(_id).overrideWith((ref) => Stream.value(settings)),
         workingHoursProvider(_id).overrideWith((ref) async => hours ?? WeeklySchedule(const [])),
+        teamProvider(_id).overrideWith((ref) async => team),
         providerReviewSummaryProvider(_id).overrideWith((ref) async => reviewSummary),
         serviceReviewSummaryProvider.overrideWith((ref, serviceId) async => ReviewSummary.empty),
         reviewsPreviewProvider.overrideWith((ref, query) async => reviews),
@@ -257,6 +263,25 @@ void main() {
     expect(find.text('9:00 am – 5:00 pm'), findsNWidgets(5));
     expect(find.text('9:00 am – 12:00 pm\n1:00 pm – 3:00 pm'), findsOneWidget);
     expect(find.text('Closed'), findsOneWidget);
+  });
+
+  testWidgets('introduces the team, unless one person works there', (tester) async {
+    Future<void> openAbout(List<Professional> team) async {
+      await _pump(tester, profile: () => _profile, services: () => [], posts: () => [], team: team);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('About'));
+      await tester.pumpAndSettle();
+    }
+
+    await openAbout([olive, mia, pausedZoe]);
+    expect(find.text('Team'), findsOneWidget);
+    expect(find.text('Mia Moss'), findsOneWidget);
+    expect(find.text('Lash artist'), findsOneWidget);
+    expect(find.text('Zoe'), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+    await openAbout(const [olive]);
+    expect(find.text('Team'), findsNothing);
   });
 
   testWidgets('shows the provider cancellation policy', (tester) async {

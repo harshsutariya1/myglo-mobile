@@ -47,6 +47,8 @@ import '../../features/providers/home/views/provider_booking_detail_screen.dart'
 import '../../features/providers/schedule/views/service_area_screen.dart';
 import '../../features/providers/schedule/views/time_off_screen.dart';
 import '../../features/providers/schedule/views/working_hours_screen.dart';
+import '../../features/providers/team/views/professional_editor_screen.dart';
+import '../../features/providers/team/views/team_screen.dart';
 import '../../features/shared/bookings/models/booking.dart';
 import '../../features/shared/notifications/views/notifications_screen.dart';
 
@@ -74,6 +76,9 @@ import 'app_router_guard.dart';
 /// Query parameter of [AppRoute.selectServices] naming a service to start
 /// with already selected.
 const selectServicesInitialServiceParam = 'service';
+
+/// Query parameter of [AppRoute.timeOff] naming the professional it's for.
+const timeOffProfessionalParam = 'professional';
 
 /// Defines all the route names and paths in the app.
 enum AppRoute {
@@ -117,6 +122,9 @@ enum AppRoute {
   // their save bar isn't covered by the tab bar.
   workingHours(path: '/schedule/working-hours'),
   timeOff(path: '/schedule/time-off'),
+  team(path: '/schedule/team'),
+  addProfessional(path: 'new'),
+  editProfessional(path: ':professionalId'),
   serviceArea(path: '/schedule/service-area'),
   // Provider business profile editors, full-screen for the same reason.
   editProviderProfile(path: '/business/profile'),
@@ -307,7 +315,27 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoute.timeOff.path,
         name: AppRoute.timeOff.name,
-        builder: (context, state) => const TimeOffScreen(),
+        builder: (context, state) =>
+            TimeOffScreen(professionalId: state.uri.queryParameters[timeOffProfessionalParam]),
+      ),
+      GoRoute(
+        path: AppRoute.team.path,
+        name: AppRoute.team.name,
+        builder: (context, state) => const TeamScreen(),
+        routes: [
+          // Before the id route, which would otherwise match "new".
+          GoRoute(
+            path: AppRoute.addProfessional.path,
+            name: AppRoute.addProfessional.name,
+            builder: (context, state) => const ProfessionalEditorScreen(),
+          ),
+          GoRoute(
+            path: AppRoute.editProfessional.path,
+            name: AppRoute.editProfessional.name,
+            builder: (context, state) =>
+                ProfessionalEditorScreen(professionalId: state.pathParameters['professionalId']!),
+          ),
+        ],
       ),
       GoRoute(
         path: AppRoute.serviceArea.path,

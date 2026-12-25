@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../core/widgets/app_avatar.dart';
 import '../../../../core/widgets/skeleton/skeletons.dart';
 import '../../../../core/widgets/snackbar_utils.dart';
 import '../../../customers/provider_profile/views/widgets/section_states.dart';
@@ -13,14 +14,20 @@ import '../../../shared/bookings/models/booking_repository.dart';
 import '../../../shared/bookings/models/booking_time.dart';
 import '../../../shared/bookings/models/working_hours.dart';
 import '../../../shared/bookings/views/widgets/booking_list_view.dart';
+import '../../../shared/professionals/models/professional.dart';
+import '../../team/controllers/team_controllers.dart';
 import '../controllers/provider_schedule_controller.dart';
 import '../models/time_off.dart';
 import 'widgets/schedule_widgets.dart';
 
-/// Holidays, days off and one-off blocks. Clients can't book inside them;
-/// bookings already made stay as they are.
+/// Holidays, days off and one-off blocks, for the whole salon or one
+/// professional. Clients can't book inside them; bookings already made stay
+/// as they are.
 class TimeOffScreen extends ConsumerWidget {
-  const TimeOffScreen({super.key});
+  const TimeOffScreen({super.key, this.professionalId});
+
+  /// Only what affects this professional; new time off starts as theirs.
+  final String? professionalId;
 
   String _timeZone(WidgetRef ref) =>
       ref.watch(ownBookingSettingsProvider.select((s) => s.value?.timeZone)) ?? BookingTime.defaultTimeZone;
@@ -55,18 +62,30 @@ class TimeOffScreen extends ConsumerWidget {
     final scheme = context.colorScheme;
     final timeZone = _timeZone(ref);
     final async = ref.watch(ownTimeOffProvider);
-    final blocks = async.value;
+    final only = professionalId;
+    final blocks = only == null
+        ? async.value
+        : async.value?.where((block) => block.appliesTo(only)).toList();
+    final team = ref.watch(ownTeamProvider).value ?? const [];
+    final person = team.where((professional) => professional.id == only).firstOrNull;
+
+    /// Whose time off a block is, when there's more than one person.
+    String? whose(TimeOffBlock block) {
+      if (team.length < 2 && block.professionalId == null) return null;
+      if (block.professionalId == null) return 'Whole salon';
+      return team.where((professional) => professional.id == block.professionalId).firstOrNull?.name;
+    }
 
     return Scaffold(
       backgroundColor: scheme.surface,
       appBar: AppBar(
         backgroundColor: scheme.surface,
         surfaceTintColor: Colors.transparent,
-        title: const Text('Time off'),
+        title: Text(person == null ? 'Time off' : "${person.firstName}'s time off"),
       ),
       bottomNavigationBar: SaveBar(
         label: 'Add time off',
-        onPressed: () => showAddTimeOffSheet(context, timeZone: timeZone),
+        onPressed: () => showAddTimeOffSheet(context, timeZone: timeZone, professionalId: person?.id),
       ),
       body: RefreshIndicator(
         color: scheme.primary,
@@ -109,6 +128,7 @@ class TimeOffScreen extends ConsumerWidget {
                 _TimeOffCard(
                   block: block,
                   timeZone: timeZone,
+                  whose: whose(block),
                   onDelete: (label) => _delete(context, ref, block, label),
                 ),
                 const SizedBox(height: 12),
@@ -140,10 +160,13 @@ class TimeOffScreen extends ConsumerWidget {
 }
 
 class _TimeOffCard extends StatelessWidget {
-  const _TimeOffCard({required this.block, required this.timeZone, required this.onDelete});
+  const _TimeOffCard({required this.block, required this.timeZone, required this.whose, required this.onDelete});
 
   final TimeOffBlock block;
   final String timeZone;
+
+  /// `Mia Moss` or `Whole salon`; null when only one person works here.
+  final String? whose;
   final ValueChanged<String> onDelete;
 
   @override
@@ -203,6 +226,27 @@ class _TimeOffCard extends StatelessWidget {
                   [text.subtitle, if (reason != null && reason.isNotEmpty) reason].join(' · '),
                   style: TextStyle(fontSize: 13, color: scheme.onSurface.withValues(alpha: 0.6)),
                 ),
+                if (whose case final whose?) ...[
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Icon(
+                        block.professionalId == null ? Icons.storefront_outlined : Icons.person_outline_rounded,
+                        size: 15,
+                        color: scheme.secondary,
+                      ),
+                      const SizedBox(width: 5),
+                      Flexible(
+                        child: Text(
+                          whose,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: scheme.onSurface),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),
@@ -217,8 +261,9 @@ class _TimeOffCard extends StatelessWidget {
   }
 }
 
-/// Sheet for adding time off in the provider's [timeZone].
-Future<void> showAddTimeOffSheet(BuildContext context, {required String timeZone}) {
+/// Sheet for adding time off in the provider's [timeZone], starting with
+/// [professionalId] or the whole salon.
+Future<void> showAddTimeOffSheet(BuildContext context, {required String timeZone, String? professionalId}) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -226,14 +271,15 @@ Future<void> showAddTimeOffSheet(BuildContext context, {required String timeZone
     showDragHandle: true,
     backgroundColor: context.colorScheme.surface,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
-    builder: (_) => _AddTimeOffSheet(timeZone: timeZone),
+    builder: (_) => _AddTimeOffSheet(timeZone: timeZone, professionalId: professionalId),
   );
 }
 
 class _AddTimeOffSheet extends ConsumerStatefulWidget {
-  const _AddTimeOffSheet({required this.timeZone});
+  const _AddTimeOffSheet({required this.timeZone, required this.professionalId});
 
   final String timeZone;
+  final String? professionalId;
 
   @override
   ConsumerState<_AddTimeOffSheet> createState() => _AddTimeOffSheetState();
@@ -244,6 +290,9 @@ class _AddTimeOffSheetState extends ConsumerState<_AddTimeOffSheet> {
   static const _maxDays = 366;
 
   final _reason = TextEditingController();
+
+  /// Who is off; null for the whole salon.
+  late String? _professionalId = widget.professionalId;
   late DateTime _fromDate = BookingTime.todayIn(widget.timeZone);
   late DateTime _toDate = _fromDate;
   int _fromMinutes = 9 * 60;
@@ -332,7 +381,7 @@ class _AddTimeOffSheetState extends ConsumerState<_AddTimeOffSheet> {
     try {
       final clashes = await ref
           .read(bookingRepositoryProvider)
-          .activeBookingsBetween(providerId: providerId, start: start, end: end);
+          .activeBookingsBetween(providerId: providerId, professionalId: _professionalId, start: start, end: end);
       if (!mounted) return;
       if (clashes.isNotEmpty && !await _confirmClashes(clashes)) {
         setState(() => _busy = false);
@@ -342,6 +391,7 @@ class _AddTimeOffSheetState extends ConsumerState<_AddTimeOffSheet> {
             startsAt: start,
             endsAt: end,
             reason: _reason.text.trim().isEmpty ? null : _reason.text.trim(),
+            professionalId: _professionalId,
           );
       HapticFeedback.mediumImpact();
       if (!mounted) return;
@@ -364,17 +414,35 @@ class _AddTimeOffSheetState extends ConsumerState<_AddTimeOffSheet> {
     }
   }
 
+  Future<void> _pickWho(List<Professional> team) async {
+    // An empty id stands for the whole salon: null means nothing was picked.
+    final picked = await showChoiceSheet<String>(
+      context,
+      title: "Who's off?",
+      selected: _professionalId ?? '',
+      choices: [
+        (value: '', label: 'Whole salon', detail: null),
+        for (final person in team) (value: person.id, label: person.name, detail: person.title),
+      ],
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _error = null;
+      _professionalId = picked.isEmpty ? null : picked;
+    });
+  }
+
   Future<bool> _confirmClashes(List<Booking> clashes) async {
     final count = clashes.length;
     final listed = clashes.take(3).map((b) => '• ${Formatters.dateTimeShort(b.startsAtLocal)}, ${b.clientName}');
     final add = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(count == 1 ? 'You have an appointment then' : 'You have $count appointments then'),
+        title: Text(count == 1 ? "There's an appointment then" : 'There are $count appointments then'),
         content: Text(
           '${listed.join('\n')}${count > 3 ? '\n…and ${count - 3} more' : ''}\n\n'
           "Adding time off won't cancel ${count == 1 ? 'it' : 'them'}. "
-          'Cancel from your appointments if you need to.',
+          'You can move or cancel ${count == 1 ? 'it' : 'them'} from your appointments.',
         ),
         actions: [
           TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Go back')),
@@ -389,6 +457,8 @@ class _AddTimeOffSheetState extends ConsumerState<_AddTimeOffSheet> {
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
     final year = BookingTime.todayIn(widget.timeZone).year;
+    final team = ref.watch(ownTeamProvider).value ?? const <Professional>[];
+    final person = team.where((professional) => professional.id == _professionalId).firstOrNull;
 
     return Padding(
       // Clears the keyboard, or the system navigation bar when it's closed.
@@ -404,6 +474,16 @@ class _AddTimeOffSheetState extends ConsumerState<_AddTimeOffSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text('Add time off', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: scheme.onSurface)),
+            if (team.length > 1) ...[
+              const SizedBox(height: 14),
+              _WhoRow(
+                name: person?.name ?? 'Whole salon',
+                avatar: person == null
+                    ? null
+                    : AppAvatar(name: person.name, url: person.photoUrl, size: 32),
+                onTap: _busy ? null : () => _pickWho(team),
+              ),
+            ],
             const SizedBox(height: 8),
             SwitchListTile.adaptive(
               value: _allDay,
@@ -468,6 +548,56 @@ class _AddTimeOffSheetState extends ConsumerState<_AddTimeOffSheet> {
                   : const Text('Add time off'),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Who the time off is for, opening the list of people.
+class _WhoRow extends StatelessWidget {
+  const _WhoRow({required this.name, required this.avatar, required this.onTap});
+
+  final String name;
+
+  /// Null for the whole salon.
+  final Widget? avatar;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
+    return Semantics(
+      button: true,
+      label: "Who's off: $name",
+      excludeSemantics: true,
+      child: Material(
+        color: scheme.onSurface.withValues(alpha: 0.04),
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(14),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Row(
+              children: [
+                SizedBox.square(
+                  dimension: 32,
+                  child: avatar ?? Icon(Icons.storefront_outlined, size: 20, color: scheme.secondary),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: scheme.onSurface),
+                  ),
+                ),
+                Icon(Icons.expand_more_rounded, color: scheme.onSurface.withValues(alpha: 0.5)),
+              ],
+            ),
+          ),
         ),
       ),
     );

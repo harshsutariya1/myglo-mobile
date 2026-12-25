@@ -19,6 +19,7 @@ import '../../provider_profile/views/widgets/provider_profile_header.dart';
 import '../../provider_profile/views/widgets/section_states.dart';
 import '../controllers/availability_controller.dart';
 import '../controllers/booking_draft_controller.dart';
+import '../controllers/booking_team_controller.dart';
 import '../controllers/service_selection_controller.dart';
 import '../models/booking_draft.dart';
 import '../models/service_selection.dart';
@@ -93,6 +94,7 @@ class _BookingReviewScreenState extends ConsumerState<BookingReviewScreen> {
     final settings = ref.watch(bookingSettingsProvider(_providerId)).value;
     final provider = ref.watch(publicProviderProfileProvider(_providerId)).value;
     final slot = draft.slot;
+    final team = ref.watch(bookingTeamProvider(_providerId)).value;
     final ready = selection.isNotEmpty && slot != null && draft.hasLocation && settings != null && provider != null;
 
     return BookingFlowScaffold(
@@ -134,6 +136,7 @@ class _BookingReviewScreenState extends ConsumerState<BookingReviewScreen> {
                     draft: draft,
                     selection: selection,
                     settings: settings,
+                    team: team,
                     studioAddress: provider.addressText?.trim() ?? '',
                     onChangeTime: () => popBookingFlowTo(context, AppRoute.selectDateTime),
                     onChangeLocation: () => popBookingFlowTo(context, AppRoute.bookingLocation),
@@ -247,6 +250,7 @@ class _AppointmentCard extends StatelessWidget {
     required this.draft,
     required this.selection,
     required this.settings,
+    required this.team,
     required this.studioAddress,
     required this.onChangeTime,
     required this.onChangeLocation,
@@ -256,6 +260,9 @@ class _AppointmentCard extends StatelessWidget {
   final BookingDraft draft;
   final ServiceSelection selection;
   final ProviderBookingSettings settings;
+
+  /// Null while loading: who it's with is then left out.
+  final BookingTeam? team;
   final String studioAddress;
   final VoidCallback onChangeTime;
   final VoidCallback onChangeLocation;
@@ -276,6 +283,10 @@ class _AppointmentCard extends StatelessWidget {
             subtitle: Formatters.timeRange(slot.local, slot.localEnd(selection.totalMinutes)),
             onChange: onChangeTime,
           ),
+          if (team case final team? when team.isTeam) ...[
+            divider,
+            _ProfessionalRow(team: team, onChange: team.hasChoice ? onChangeTime : null),
+          ],
           divider,
           BookingDetailRow(
             icon: Icons.timelapse_rounded,
@@ -299,6 +310,33 @@ class _AppointmentCard extends StatelessWidget {
   }
 }
 
+/// Who the booking is with, or that anyone free will take it.
+class _ProfessionalRow extends StatelessWidget {
+  const _ProfessionalRow({required this.team, required this.onChange});
+
+  final BookingTeam team;
+  final VoidCallback? onChange;
+
+  @override
+  Widget build(BuildContext context) {
+    final person = team.certain;
+    if (person == null) {
+      return BookingDetailRow(
+        icon: Icons.groups_outlined,
+        title: 'Anyone who is free',
+        onChange: onChange,
+      );
+    }
+    return BookingDetailRow(
+      icon: Icons.person_outline_rounded,
+      leading: AppAvatar(name: person.name, url: person.photoUrl, size: BookingDetailRow.leadingSize),
+      title: person.name,
+      subtitle: person.title,
+      onChange: onChange,
+    );
+  }
+}
+
 /// Re-checks the chosen time when the review opens and warns if it went.
 class _SlotStillFree extends ConsumerWidget {
   const _SlotStillFree({required this.providerId, required this.slot, required this.selection});
@@ -314,6 +352,7 @@ class _SlotStillFree extends ConsumerWidget {
       serviceIds: [for (final service in selection.services) service.id],
       from: slot.day,
       to: slot.day,
+      professionalId: ref.watch(bookingDraftProvider(providerId).select((draft) => draft.professionalId)),
     );
     final day = ref.watch(availableSlotsProvider(request)).value;
     if (day == null || day.contains(slot)) return const SizedBox.shrink();

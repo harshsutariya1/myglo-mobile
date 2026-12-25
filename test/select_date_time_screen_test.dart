@@ -7,11 +7,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:myglo/src/core/routing/app_router.dart';
 import 'package:myglo/src/core/theme/app_theme.dart';
+import 'package:myglo/src/core/utils/formatters.dart';
 import 'package:myglo/src/features/customers/booking/controllers/availability_controller.dart';
 import 'package:myglo/src/features/customers/booking/controllers/booking_draft_controller.dart';
 import 'package:myglo/src/features/customers/booking/controllers/checkout_controller.dart';
 import 'package:myglo/src/features/customers/booking/controllers/service_selection_controller.dart';
 import 'package:myglo/src/features/customers/booking/views/select_date_time_screen.dart';
+import 'package:myglo/src/features/customers/booking/views/widgets/professional_picker.dart';
 import 'package:myglo/src/features/customers/provider_profile/controllers/public_provider_profile_controller.dart';
 import 'package:myglo/src/features/providers/provider_profiles/controllers/provider_services_controller.dart';
 import 'package:myglo/src/features/providers/provider_profiles/models/service_model.dart';
@@ -26,8 +28,11 @@ import 'package:myglo/src/features/shared/bookings/models/booking_repository.dar
 import 'package:myglo/src/features/shared/bookings/models/booking_settings.dart';
 import 'package:myglo/src/features/shared/bookings/models/booking_time.dart';
 import 'package:myglo/src/features/shared/bookings/models/working_hours.dart';
+import 'package:myglo/src/features/shared/professionals/controllers/professionals_controllers.dart';
+import 'package:myglo/src/features/shared/professionals/models/professional.dart';
 
 import 'support/booking_fixtures.dart';
+import 'support/professional_fixtures.dart';
 
 const _providerId = 'prov-1';
 const _nextStep = 'Location step';
@@ -39,13 +44,20 @@ AvailableSlot _tomorrowAt(int hour, [int minute = 0]) {
   return AvailableSlot(startsAt: BookingTime.instantOf(local, BookingTime.defaultTimeZone), local: local);
 }
 
-/// Stands in for the server: whatever is in [slots] when asked.
+/// Stands in for the server: whatever is in [slots] when asked, or in
+/// [byProfessional] when one is asked for.
 class _Availability {
   List<AvailableSlot> slots = [_tomorrowAt(9), _tomorrowAt(9, 30), _tomorrowAt(14)];
+  Map<String, List<AvailableSlot>> byProfessional = {};
+  final requests = <SlotRequest>[];
 
-  SlotCalendar serve(SlotRequest request) => SlotCalendar(
-        slots.where((slot) => !slot.day.isBefore(request.from) && !slot.day.isAfter(request.to)),
-      );
+  SlotCalendar serve(SlotRequest request) {
+    requests.add(request);
+    return SlotCalendar(
+      (byProfessional[request.professionalId] ?? slots)
+          .where((slot) => !slot.day.isBefore(request.from) && !slot.day.isAfter(request.to)),
+    );
+  }
 }
 
 /// Answers `create_booking` only when the test says so.
@@ -67,6 +79,7 @@ Future<ProviderContainer> _pump(
   WidgetTester tester,
   _Availability availability, {
   BookingRepository? bookings,
+  List<Professional> team = const [olive],
 }) async {
   // A phone screen (390 × 844), so the times sit where they would on a device.
   tester.view.physicalSize = const Size(1170, 2532);
@@ -118,6 +131,7 @@ Future<ProviderContainer> _pump(
               WorkingHoursRange(weekday: day, opensMinutes: 9 * 60, closesMinutes: 17 * 60),
           ]),
         ),
+        teamProvider(_providerId).overrideWith((ref) async => team),
         availableSlotsProvider.overrideWith((ref, request) async => availability.serve(request)),
         if (bookings != null) bookingRepositoryProvider.overrideWithValue(bookings),
       ],
@@ -132,6 +146,13 @@ Future<ProviderContainer> _pump(
   container.read(selectedServiceIdsProvider(_providerId).notifier).select('svc-1');
   await tester.pumpAndSettle();
   return container;
+}
+
+/// Scrolls the page (not the row of faces) until [finder] can be tapped.
+Future<void> _scrollTo(WidgetTester tester, Finder finder, {double delta = 200}) async {
+  await tester.scrollUntilVisible(finder, delta, scrollable: find.byType(Scrollable).first);
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -176,6 +197,106 @@ void main() {
     expect(find.text(slotTakenMessage), findsOneWidget);
     expect(find.text('9:30 am'), findsNothing);
     expect(find.text('Pick a time'), findsOneWidget);
+  });
+
+  group('choosing who it is with', () {
+    testWidgets("a provider who works alone doesn't ask", (tester) async {
+      final availability = _Availability();
+      await _pump(tester, availability);
+      expect(find.text('Who with?'), findsNothing);
+      expect(find.byType(ProfessionalPicker), findsNothing);
+      expect(availability.requests.last.professionalId, isNull);
+    });
+
+    testWidgets('shows their own times and asks for a time again', (tester) async {
+      final availability = _Availability()..byProfessional = {'pro-mia': [_tomorrowAt(14)]};
+      final container = await _pump(tester, availability, team: [olive, mia]);
+      expect(find.text('Who with?'), findsOneWidget);
+      expect(find.text('Anyone'), findsOneWidget);
+
+      await _scrollTo(tester, find.text('9:30 am'));
+      await tester.tap(find.text('9:30 am'));
+      await tester.pumpAndSettle();
+      await _scrollTo(tester, find.text('Mia Moss'), delta: -200);
+      await tester.tap(find.text('Mia Moss'));
+      await tester.pumpAndSettle();
+
+      final draft = container.read(bookingDraftProvider(_providerId));
+      expect(draft.professionalId, 'pro-mia');
+      expect(draft.slot, isNull);
+      expect(availability.requests.last.professionalId, 'pro-mia');
+      await _scrollTo(tester, find.text('2:00 pm'));
+      expect(find.text('9:30 am'), findsNothing);
+      // Her not being free at 9:30 isn't someone else taking it.
+      expect(find.text(slotTakenMessage), findsNothing);
+
+      await tester.tap(find.text('2:00 pm'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining(' · Mia'), findsOneWidget);
+    });
+
+    testWidgets('tapping a day brings its times into view', (tester) async {
+      await _pump(tester, _Availability(), team: [olive, mia]);
+      final screen = tester.getSize(find.byType(SelectDateTimeScreen)).height;
+      final today = BookingTime.todayIn(BookingTime.defaultTimeZone);
+      final tomorrow = today.add(const Duration(days: 1));
+      // The calendar opens on the month of the first free time.
+      await tester.tap(find.text('${tomorrow.day}').first);
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(find.text(Formatters.dateLong(tomorrow))).dy, lessThan(screen * 0.6));
+    });
+
+    testWidgets('only those who do the services are offered', (tester) async {
+      const nails = Professional(
+        id: 'pro-nel',
+        providerId: _providerId,
+        name: 'Nel Nailer',
+        allServices: false,
+        serviceIds: {'svc-other'},
+      );
+      await _pump(tester, _Availability(), team: [olive, mia, nails, pausedZoe]);
+      expect(find.text('Olive Owens'), findsOneWidget);
+      expect(find.text('Nel Nailer'), findsNothing);
+      expect(find.text('Zoe'), findsNothing);
+    });
+
+    testWidgets('one person who does them is named instead of a choice', (tester) async {
+      const nails = Professional(id: 'pro-nel', providerId: _providerId, name: 'Nel', allServices: false);
+      final availability = _Availability();
+      await _pump(tester, availability, team: [mia, nails]);
+      expect(find.text('With Mia Moss'), findsOneWidget);
+      expect(find.text('Who with?'), findsNothing);
+      expect(availability.requests.last.professionalId, isNull);
+    });
+
+    testWidgets('nobody who does them: says so instead of an empty calendar', (tester) async {
+      const nails = Professional(id: 'pro-nel', providerId: _providerId, name: 'Nel', allServices: false);
+      const hair = Professional(id: 'pro-hal', providerId: _providerId, name: 'Hal', allServices: false);
+      await _pump(tester, _Availability(), team: const [nails, hair]);
+      expect(find.text('Nobody is taking bookings for this'), findsOneWidget);
+      expect(find.text('Change services'), findsOneWidget);
+    });
+
+    testWidgets('someone who is booked out can be swapped for anyone', (tester) async {
+      final availability = _Availability()..byProfessional = {'pro-mia': []};
+      final container = await _pump(tester, availability, team: [olive, mia]);
+      await tester.tap(find.text('Mia Moss'));
+      await tester.pumpAndSettle();
+      await _scrollTo(tester, find.text('See anyone who is free'));
+      expect(find.textContaining('Mia has no free times in'), findsOneWidget);
+      await tester.tap(find.text('See anyone who is free'));
+      await tester.pumpAndSettle();
+      expect(container.read(bookingDraftProvider(_providerId)).professionalId, isNull);
+      await _scrollTo(tester, find.text('9:30 am'));
+    });
+
+    testWidgets('someone who stops taking bookings is dropped with a notice', (tester) async {
+      final container = await _pump(tester, _Availability(), team: [olive, pausedZoe]);
+      container.read(bookingDraftProvider(_providerId).notifier).selectProfessional('pro-zoe');
+      await tester.pumpAndSettle();
+      expect(container.read(bookingDraftProvider(_providerId)).professionalId, isNull);
+      expect(find.textContaining("can't do this booking"), findsOneWidget);
+    });
   });
 
   group("the client's own booking taking the time", () {
