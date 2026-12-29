@@ -133,7 +133,7 @@ void _openCreatePost(BuildContext context) {
   Navigator.push(context, MaterialPageRoute(builder: (_) => const UploadPostScreen()));
 }
 
-/// Cover photo, overlapping identity sheet, stats and quick actions.
+/// Cover photo, overlapping identity sheet and quick actions.
 class _ProfileHeader extends ConsumerWidget {
   const _ProfileHeader({
     required this.userId,
@@ -155,8 +155,6 @@ class _ProfileHeader extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = context.colorScheme;
     final muted = scheme.onSurface.withValues(alpha: 0.6);
-    final serviceCount = ref.watch(providerServicesProvider(userId)).value?.length;
-    final postCount = ref.watch(userPostsProvider(userId)).value?.length;
 
     return Stack(
       clipBehavior: Clip.none,
@@ -255,8 +253,6 @@ class _ProfileHeader extends ConsumerWidget {
                   ),
                 ),
               ],
-              const SizedBox(height: 16),
-              _StatsLine(serviceCount: serviceCount, postCount: postCount),
               const SizedBox(height: 20),
               Row(
                 children: [
@@ -394,44 +390,6 @@ class _ProfileAvatar extends StatelessWidget {
           ],
         ),
         child: AppAvatar(name: name, url: url, size: _ProfileMetrics.avatarRadius * 2),
-      ),
-    );
-  }
-}
-
-/// Minimal inline counts: "12 Services · 8 Posts".
-class _StatsLine extends StatelessWidget {
-  const _StatsLine({required this.serviceCount, required this.postCount});
-
-  /// `null` while the count is still loading (or failed to load).
-  final int? serviceCount;
-  final int? postCount;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = context.colorScheme;
-    final muted = scheme.onSurface.withValues(alpha: 0.55);
-    final number = TextStyle(
-      fontSize: 15,
-      fontWeight: FontWeight.w800,
-      color: scheme.onSurface,
-    );
-    final label = TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: muted);
-
-    return Semantics(
-      label: '${serviceCount ?? 'Unknown'} services, ${postCount ?? 'Unknown'} posts',
-      excludeSemantics: true,
-      child: Text.rich(
-        TextSpan(
-          children: [
-            TextSpan(text: serviceCount?.toString() ?? '–', style: number),
-            TextSpan(text: serviceCount == 1 ? ' Service' : ' Services', style: label),
-            TextSpan(text: '   ·   ', style: label),
-            TextSpan(text: postCount?.toString() ?? '–', style: number),
-            TextSpan(text: postCount == 1 ? ' Post' : ' Posts', style: label),
-          ],
-        ),
-        textAlign: TextAlign.center,
       ),
     );
   }
@@ -887,7 +845,7 @@ class _ServiceListSkeleton extends StatelessWidget {
 }
 
 /// Mirrors the loaded layout: cover, overlapping sheet and avatar, name,
-/// stats, quick actions and the segmented control.
+/// quick actions and the segmented control.
 class _ProfileScreenSkeleton extends StatelessWidget {
   const _ProfileScreenSkeleton();
 
@@ -929,8 +887,6 @@ class _ProfileScreenSkeleton extends StatelessWidget {
                   ),
                   SizedBox(height: 8),
                   SkeletonText(style: TextStyle(fontSize: 14), width: 230),
-                  SizedBox(height: 16),
-                  SkeletonText(style: TextStyle(fontSize: 15), width: 150),
                   SizedBox(height: 20),
                   Row(
                     children: [

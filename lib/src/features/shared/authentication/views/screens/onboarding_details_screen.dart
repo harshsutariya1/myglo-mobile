@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../../../core/theme/app_theme.dart';
+import '../../../../../core/utils/phone_countries.dart';
+import '../../../../../core/utils/phone_numbers.dart';
 import '../../../../../core/widgets/snackbar_utils.dart';
 import '../../models/user_role.dart';
 import '../../controllers/onboarding_controller.dart';
@@ -13,6 +15,7 @@ import '../widgets/onboarding_steps/address_step.dart';
 import '../widgets/onboarding_steps/profile_picture_step.dart';
 import '../widgets/onboarding_steps/phone_number_step.dart';
 import '../widgets/onboarding_steps/step_progress_indicator.dart';
+import '../widgets/setup_log_out_button.dart';
 
 class OnboardingDetailsScreen extends ConsumerStatefulWidget {
   final UserRole role;
@@ -32,11 +35,13 @@ class _OnboardingDetailsScreenState
   final _providerNameController = TextEditingController();
   final _addressTextController = TextEditingController();
   
+  PhoneCountry _phoneCountry = PhoneCountry.australia;
   File? _profileImage;
   
   late final PageController _pageController;
   late final List<GlobalKey<FormState>?> _formKeys;
   int _currentStep = 0;
+  bool _isSigningOut = false;
 
   @override
   void initState() {
@@ -73,13 +78,8 @@ class _OnboardingDetailsScreenState
 
   int get _totalSteps => widget.role == UserRole.provider ? 5 : 3;
 
-  bool get _canSkip {
-    if (widget.role == UserRole.provider) {
-      return _currentStep == 3 || _currentStep == 4; // Profile Pic or Phone
-    } else {
-      return _currentStep == 1 || _currentStep == 2; // Profile Pic or Phone
-    }
-  }
+  /// Only the profile picture is optional.
+  bool get _canSkip => _currentStep == (widget.role == UserRole.provider ? 3 : 1);
 
   Future<void> _pickImage() async {
     final picker = ImagePicker();
@@ -117,31 +117,13 @@ class _OnboardingDetailsScreenState
   }
 
   void _previousStep() {
-    if (_currentStep > 0) {
-      setState(() {
-        _currentStep--;
-      });
-      _pageController.previousPage(
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeInOut,
-      );
-    } else {
-      context.pop();
-    }
-  }
-
-  void _skipStep() {
-    if (_currentStep < _totalSteps - 1) {
-      setState(() {
-        _currentStep++;
-      });
-      _pageController.nextPage(
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeInOut,
-      );
-    } else {
-      _submitDetails();
-    }
+    setState(() {
+      _currentStep--;
+    });
+    _pageController.previousPage(
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeInOut,
+    );
   }
 
   Future<void> _submitDetails() async {
@@ -151,9 +133,7 @@ class _OnboardingDetailsScreenState
       role: widget.role,
       firstName: _firstNameController.text.trim(),
       lastName: _lastNameController.text.trim(),
-      phone: _phoneController.text.trim().isEmpty
-          ? null
-          : _phoneController.text.trim(),
+      phone: PhoneNumbers.toE164In(_phoneCountry, _phoneController.text),
       providerName: _providerNameController.text.trim(),
       addressText: _addressTextController.text.trim(),
       profileImage: _profileImage,
@@ -195,6 +175,8 @@ class _OnboardingDetailsScreenState
         PhoneNumberStep(
           phoneController: _phoneController,
           formKey: _formKeys[4]!,
+          country: _phoneCountry,
+          onCountryChanged: (country) => setState(() => _phoneCountry = country),
         ),
       ];
     } else {
@@ -212,6 +194,8 @@ class _OnboardingDetailsScreenState
         PhoneNumberStep(
           phoneController: _phoneController,
           formKey: _formKeys[2]!,
+          country: _phoneCountry,
+          onCountryChanged: (country) => setState(() => _phoneCountry = country),
         ),
       ];
     }
@@ -221,23 +205,33 @@ class _OnboardingDetailsScreenState
   Widget build(BuildContext context) {
     final state = ref.watch(onboardingControllerProvider);
     final isLoading = state.isLoading;
+    final busy = isLoading || _isSigningOut;
     final steps = _buildSteps();
 
     return Scaffold(
       appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: isLoading ? null : _previousStep,
-        ),
-        title: StepProgressIndicator(
-          totalSteps: _totalSteps,
-          currentStep: _currentStep,
+        // The first step has nothing behind it: logging out is the way back.
+        automaticallyImplyLeading: false,
+        leading: _currentStep == 0
+            ? null
+            : IconButton(
+                icon: const Icon(Icons.arrow_back),
+                onPressed: busy ? null : _previousStep,
+              ),
+        // Shrinks rather than overflows beside the actions on small phones or
+        // with large text.
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: StepProgressIndicator(
+            totalSteps: _totalSteps,
+            currentStep: _currentStep,
+          ),
         ),
         centerTitle: true,
         actions: [
           if (_canSkip)
             TextButton(
-              onPressed: isLoading ? null : _skipStep,
+              onPressed: busy ? null : _nextStep,
               child: Text(
                 'Maybe later',
                 style: TextStyle(
@@ -247,6 +241,11 @@ class _OnboardingDetailsScreenState
                 ),
               ),
             ),
+          SetupLogOutButton(
+            iconOnly: true,
+            enabled: !isLoading,
+            onBusyChanged: (busy) => setState(() => _isSigningOut = busy),
+          ),
         ],
       ),
       body: SafeArea(
@@ -269,7 +268,7 @@ class _OnboardingDetailsScreenState
               child: SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
-                  onPressed: isLoading ? null : _nextStep,
+                  onPressed: busy ? null : _nextStep,
                   child: isLoading
                       ? const CircularProgressIndicator()
                       : const Text('Continue'),

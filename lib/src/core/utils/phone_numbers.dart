@@ -1,3 +1,5 @@
+import 'phone_countries.dart';
+
 /// Phone numbers as the SMS sender needs them (E.164, e.g. `+61412345678`)
 /// and as people read them.
 class PhoneNumbers {
@@ -34,6 +36,34 @@ class PhoneNumbers {
       return 'Enter a valid phone number, e.g. 0412 345 678';
     }
     return null;
+  }
+
+  static final RegExp _australianNational = RegExp(r'^[23478]\d{8}$');
+
+  /// [input], typed next to a country picker showing [country], in E.164, or
+  /// null if it isn't a plausible number there. A number typed with its own
+  /// `+` country code keeps it.
+  static String? toE164In(PhoneCountry country, String? input) {
+    var text = (input ?? '').trim().replaceAll(_separators, '');
+    if (text.startsWith('+')) {
+      final typed = PhoneCountry.ofNumber(text, preferred: country);
+      if (typed == null) return null;
+      country = typed;
+      text = text.substring(1 + typed.dialCode.length);
+    }
+    if (!country.keepsLeadingZero && text.startsWith('0')) text = text.substring(1);
+    if (country.isoCode == PhoneCountry.australia.isoCode && !_australianNational.hasMatch(text)) return null;
+    final number = '+${country.dialCode}$text';
+    return _international.hasMatch(number) ? number : null;
+  }
+
+  /// Form validator for a required number next to a country picker.
+  static String? validateRequiredIn(PhoneCountry country, String? value) {
+    if ((value ?? '').trim().isEmpty) return 'Phone number is required';
+    if (toE164In(country, value) != null) return null;
+    return country.isoCode == PhoneCountry.australia.isoCode
+        ? 'Enter a valid phone number, e.g. 0412 345 678'
+        : 'Enter a valid phone number';
   }
 
   /// Whether [a] and [b] are the same number, however each was typed.
