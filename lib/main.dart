@@ -25,7 +25,7 @@ void main() async {
       tag: 'FlutterError',
       error: details.exception,
       stackTrace: details.stack,
-      reportToSentry: false,
+      reportToSentry: false, 
     );
   };
 
