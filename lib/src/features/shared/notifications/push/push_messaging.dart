@@ -81,6 +81,11 @@ abstract interface class PushMessaging {
 
 final pushMessagingProvider = Provider<PushMessaging>((ref) => FirebasePushMessaging());
 
+/// Uses FCM registration tokens, which is what the backend stores and sends to.
+/// firebase_messaging 17 deprecates them for Firebase Installation IDs
+/// (`register`/`onRegistered`), and turning those on makes the token calls fail.
+/// Moving over has to change the stored tokens and the send-notifications Edge
+/// Function at the same time, hence the `deprecated_member_use` ignores below.
 class FirebasePushMessaging implements PushMessaging {
   /// [targetPlatform], [isWeb] and [apnsRetryDelays] are for tests; by
   /// default they come from the running app.
@@ -148,6 +153,7 @@ class FirebasePushMessaging implements PushMessaging {
   @override
   Future<String?> token() async {
     try {
+      // ignore: deprecated_member_use
       if (platform != PushPlatform.ios) return await _fcm.getToken();
       final token = await _iosToken();
       if (token == null) _reportMissingApnsToken();
@@ -164,6 +170,7 @@ class FirebasePushMessaging implements PushMessaging {
   Future<String?> _iosToken() async {
     for (var attempt = 0;; attempt++) {
       try {
+        // ignore: deprecated_member_use
         if (await _fcm.getAPNSToken() != null) return await _fcm.getToken();
       } on FirebaseException catch (e) {
         if (e.code != _apnsTokenNotSet) rethrow;
@@ -187,11 +194,13 @@ class FirebasePushMessaging implements PushMessaging {
   }
 
   @override
+  // ignore: deprecated_member_use
   Stream<String> get tokenRefreshes => _fcm.onTokenRefresh;
 
   @override
   Future<void> deleteToken() async {
     try {
+      // ignore: deprecated_member_use
       await _fcm.deleteToken();
     } catch (e, st) {
       AppLogger.w('Deleting the FCM token failed', tag: _tag, error: e, stackTrace: st);
