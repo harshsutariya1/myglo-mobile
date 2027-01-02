@@ -23,6 +23,9 @@ import 'package:myglo/src/features/providers/provider_profiles/models/service_mo
 import 'package:myglo/src/features/shared/authentication/controllers/user_profile_provider.dart';
 import 'package:myglo/src/features/shared/authentication/models/profile_model.dart';
 import 'package:myglo/src/features/shared/authentication/models/user_role.dart';
+import 'package:myglo/src/features/shared/professionals/controllers/professionals_controllers.dart';
+
+import 'support/professional_fixtures.dart';
 
 const _id = 'prov-1';
 
@@ -68,6 +71,7 @@ List<Override> _overrides(
   publicProviderProfileProvider(_id).overrideWith((ref) => _profile),
   providerServicesProvider(_id).overrideWith((ref) => services()),
   userPostsProvider(_id).overrideWith((ref) => const []),
+  teamProvider(_id).overrideWith((ref) async => const [olive]),
   servicePostsProvider.overrideWith((ref, serviceId) => servicePosts[serviceId] ?? const []),
 ];
 

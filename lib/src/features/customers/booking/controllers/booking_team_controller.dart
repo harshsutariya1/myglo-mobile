@@ -49,3 +49,13 @@ final bookingTeamProvider = Provider.autoDispose.family<AsyncValue<BookingTeam>,
     );
   });
 });
+
+/// Whether booking this provider includes choosing a professional: they have
+/// a team. Also true when the team couldn't be loaded, as that step is where
+/// the client can try again. False until it's known.
+final bookingAsksWhoProvider = Provider.autoDispose.family<bool, String>((ref, providerId) {
+  final team = ref.watch(teamProvider(providerId));
+  final people = team.value;
+  if (people == null) return team.hasError;
+  return people.where((person) => person.isActive).length > 1;
+});

@@ -74,7 +74,7 @@ class _SelectServicesScreenState extends ConsumerState<SelectServicesScreen> {
     }
   }
 
-  void _continue(BuildContext context) => pushBookingStep(context, AppRoute.selectDateTime, providerId);
+  void _continue(BuildContext context) => pushStepAfterServices(context, ref, providerId);
 
   @override
   Widget build(BuildContext context) {
@@ -116,7 +116,7 @@ class _SelectServicesScreenState extends ConsumerState<SelectServicesScreen> {
               ),
           ],
         ),
-        bottom: const BookingProgressBar(step: BookingStep.services),
+        bottom: BookingProgressBar(providerId: providerId, step: BookingStep.services),
       ),
       body: switch (servicesAsync) {
         AsyncValue(:final value?) when value.isNotEmpty => _ServiceCatalogue(

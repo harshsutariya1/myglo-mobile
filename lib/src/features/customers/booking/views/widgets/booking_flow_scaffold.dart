@@ -1,27 +1,31 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../../core/theme/app_theme.dart';
+import '../../controllers/booking_team_controller.dart';
 
 /// The steps of the booking flow, in order.
 enum BookingStep {
   services('Services'),
+
+  /// Only for providers with a team (see [bookingAsksWhoProvider]).
+  professional('Professional'),
   dateTime('Date & time'),
-  location('Location'),
   review('Review'),
   payment('Payment');
 
   const BookingStep(this.label);
 
   final String label;
-
-  int get number => index + 1;
 }
 
 /// Segmented progress under the app bar: completed steps filled, the current
-/// one in the brand colour.
-class BookingProgressBar extends StatelessWidget implements PreferredSizeWidget {
-  const BookingProgressBar({super.key, required this.step});
+/// one in the brand colour. Counts only the steps this provider's bookings
+/// have.
+class BookingProgressBar extends ConsumerWidget implements PreferredSizeWidget {
+  const BookingProgressBar({super.key, required this.providerId, required this.step});
 
+  final String providerId;
   final BookingStep step;
 
   static const Duration _animation = Duration(milliseconds: 260);
@@ -30,11 +34,17 @@ class BookingProgressBar extends StatelessWidget implements PreferredSizeWidget 
   Size get preferredSize => const Size.fromHeight(34);
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final scheme = context.colorScheme;
-    final total = BookingStep.values.length;
+    final asksWho = step == BookingStep.professional || ref.watch(bookingAsksWhoProvider(providerId));
+    final steps = [
+      for (final s in BookingStep.values)
+        if (s != BookingStep.professional || asksWho) s,
+    ];
+    final number = steps.indexOf(step) + 1;
+    final total = steps.length;
     return Semantics(
-      label: 'Step ${step.number} of $total, ${step.label}',
+      label: 'Step $number of $total, ${step.label}',
       excludeSemantics: true,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 2, 20, 10),
@@ -43,7 +53,7 @@ class BookingProgressBar extends StatelessWidget implements PreferredSizeWidget 
           children: [
             Row(
               children: [
-                for (final s in BookingStep.values) ...[
+                for (final s in steps) ...[
                   if (s.index > 0) const SizedBox(width: 6),
                   Expanded(
                     child: AnimatedContainer(
@@ -65,7 +75,7 @@ class BookingProgressBar extends StatelessWidget implements PreferredSizeWidget 
             ),
             const SizedBox(height: 7),
             Text(
-              'STEP ${step.number} OF $total',
+              'STEP $number OF $total',
               style: TextStyle(
                 fontSize: 10.5,
                 fontWeight: FontWeight.w800,
@@ -110,6 +120,7 @@ class BookingAppBarTitle extends StatelessWidget {
 class BookingFlowScaffold extends StatelessWidget {
   const BookingFlowScaffold({
     super.key,
+    required this.providerId,
     required this.step,
     required this.title,
     required this.body,
@@ -118,6 +129,7 @@ class BookingFlowScaffold extends StatelessWidget {
     this.onBack,
   });
 
+  final String providerId;
   final BookingStep step;
   final String title;
   final String? subtitle;
@@ -139,7 +151,7 @@ class BookingFlowScaffold extends StatelessWidget {
         titleSpacing: 0,
         leading: BackButton(onPressed: onBack),
         title: BookingAppBarTitle(title: title, subtitle: subtitle),
-        bottom: BookingProgressBar(step: step),
+        bottom: BookingProgressBar(providerId: providerId, step: step),
       ),
       body: body,
       bottomNavigationBar: footer,
@@ -166,6 +178,9 @@ class BookingFooter extends StatelessWidget {
   final bool busy;
   final IconData? icon;
 
+  static const double _gap = 12;
+  static const double _minSummaryWidth = 80;
+
   @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
@@ -179,17 +194,24 @@ class BookingFooter extends StatelessWidget {
       ),
       child: Padding(
         padding: EdgeInsets.fromLTRB(20, 14, 20, 14 + MediaQuery.paddingOf(context).bottom),
-        child: Row(
-          children: [
-            if (summary != null) ...[
-              Expanded(child: summary!),
-              const SizedBox(width: 12),
-            ],
-            if (summary == null)
-              Expanded(child: _ActionButton(label: actionLabel, onPressed: onAction, busy: busy, icon: icon))
-            else
-              _ActionButton(label: actionLabel, onPressed: onAction, busy: busy, icon: icon),
-          ],
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final button = _ActionButton(label: actionLabel, onPressed: onAction, busy: busy, icon: icon);
+            final summary = this.summary;
+            if (summary == null) return Row(children: [Expanded(child: button)]);
+            return Row(
+              children: [
+                Expanded(child: summary),
+                const SizedBox(width: _gap),
+                // As wide as its label, up to what leaves the summary readable
+                // (large text, long labels).
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: constraints.maxWidth - _gap - _minSummaryWidth),
+                  child: button,
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -228,13 +250,16 @@ class _ActionButton extends StatelessWidget {
                   dimension: 22,
                   child: CircularProgressIndicator(strokeWidth: 2.4, color: scheme.surface),
                 )
-              : Row(
+              : FittedBox(
                   key: const ValueKey('label'),
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(label),
-                    if (icon != null) ...[const SizedBox(width: 6), Icon(icon, size: 18)],
-                  ],
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(label),
+                      if (icon != null) ...[const SizedBox(width: 6), Icon(icon, size: 18)],
+                    ],
+                  ),
                 ),
         ),
       ),

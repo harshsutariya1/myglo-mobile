@@ -69,6 +69,7 @@ class BookingDraftController extends Notifier<BookingDraft> {
   /// Stores the client's address. A changed address has to be checked again.
   void setAddress(ClientAddress address, {required String accessNotes}) {
     final changed = address != state.address;
+    if (!changed && accessNotes == state.accessNotes) return;
     _update(state.copyWith(
       address: address,
       accessNotes: accessNotes,
@@ -80,6 +81,12 @@ class BookingDraftController extends Notifier<BookingDraft> {
   /// [address] was located at [point] and is inside the travel area.
   void markAddressVerified(ClientAddress address, GeoPoint point, {double? distanceKm}) {
     _update(state.copyWith(address: address, verifiedPoint: point, distanceKm: distanceKm));
+  }
+
+  /// The server turned the address down, so it's checked again before the
+  /// next try: the provider may have changed how far they travel.
+  void requireAddressCheck() {
+    if (state.verifiedPoint != null) _update(state.copyWith(verifiedPoint: null, distanceKm: null));
   }
 
   void setPhone(String phone) {

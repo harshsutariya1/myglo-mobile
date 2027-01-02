@@ -23,6 +23,7 @@ import '../../provider_profile/controllers/public_provider_profile_controller.da
 import '../../provider_profile/views/widgets/provider_profile_header.dart';
 import '../controllers/availability_controller.dart';
 import '../controllers/booking_draft_controller.dart';
+import '../controllers/booking_team_controller.dart';
 import '../controllers/checkout_controller.dart';
 import '../controllers/service_selection_controller.dart';
 import 'booking_flow_navigation.dart';
@@ -70,7 +71,7 @@ class PaymentChoices {
   }
 }
 
-/// Step 5: choose how to pay and place the booking.
+/// Last step: choose how to pay and place the booking.
 ///
 /// Clients pay in the app (card, Apple Pay or Google Pay through Stripe's
 /// payment sheet) or in cash at the appointment, as the provider allows.
@@ -144,10 +145,17 @@ class BookingPaymentScreen extends ConsumerWidget {
         );
         if (!context.mounted) return;
         final unavailable = failure.code == BookingFailureCode.professionalUnavailable;
+        final asksWho = ref.read(bookingAsksWhoProvider(providerId));
         if (unavailable) ref.read(bookingDraftProvider(providerId).notifier).selectProfessional(null);
         ref.invalidate(teamProvider(providerId));
         ref.invalidate(availableSlotsProvider);
-        if (go) popBookingFlowTo(context, unavailable ? AppRoute.selectDateTime : AppRoute.selectServices);
+        if (go) {
+          if (unavailable && asksWho) {
+            returnToProfessionalStep(context, providerId);
+          } else {
+            popBookingFlowTo(context, unavailable ? AppRoute.selectDateTime : AppRoute.selectServices);
+          }
+        }
       case BookingFailureCode.priceChanged || BookingFailureCode.invalidServices:
         final go = await _explain(
           context,
@@ -171,7 +179,9 @@ class BookingPaymentScreen extends ConsumerWidget {
           message: failure.message,
           action: 'Change location',
         );
-        if (go && context.mounted) popBookingFlowTo(context, AppRoute.bookingLocation);
+        if (!context.mounted) return;
+        ref.read(bookingDraftProvider(providerId).notifier).requireAddressCheck();
+        if (go) popBookingFlowTo(context, AppRoute.bookingReview);
       case BookingFailureCode.phoneInvalid || BookingFailureCode.notesTooLong:
         context.showAppSnackBar(failure.message, isError: true);
         popBookingFlowTo(context, AppRoute.bookingReview);
@@ -334,6 +344,7 @@ class BookingPaymentScreen extends ConsumerWidget {
       // Don't let a half-sent booking or an open payment be abandoned mid-way.
       canPop: !checkout.busy,
       child: BookingFlowScaffold(
+        providerId: providerId,
         step: BookingStep.payment,
         title: 'Payment',
         subtitle: provider == null ? null : providerName,

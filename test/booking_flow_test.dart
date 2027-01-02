@@ -28,9 +28,11 @@ import 'package:myglo/src/features/shared/bookings/models/booking_enums.dart';
 import 'package:myglo/src/features/shared/bookings/models/booking_failure.dart';
 import 'package:myglo/src/features/shared/bookings/models/booking_repository.dart';
 import 'package:myglo/src/features/shared/bookings/models/booking_settings.dart';
+import 'package:myglo/src/features/shared/professionals/controllers/professionals_controllers.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'support/booking_fixtures.dart';
+import 'support/professional_fixtures.dart';
 
 const _providerId = 'prov-1';
 
@@ -169,6 +171,11 @@ Future<ProviderContainer> _pumpPayment(
         name: AppRoute.bookingConfirmed.name,
         builder: (_, state) => Scaffold(body: Text('Confirmation for ${state.pathParameters['bookingId']}')),
       ),
+      GoRoute(
+        path: '/provider/:id/book/professional',
+        name: AppRoute.selectProfessional.name,
+        builder: (_, _) => const Scaffold(body: Text('Professional step')),
+      ),
     ],
   );
   addTearDown(router.dispose);
@@ -200,6 +207,7 @@ Future<ProviderContainer> _pumpPayment(
             cancellationFeePercent: 50,
           )),
         ),
+        teamProvider(_providerId).overrideWith((ref) async => [olive, mia]),
         bookingRepositoryProvider.overrideWithValue(repository),
         cardCheckoutRepositoryProvider.overrideWithValue(checkout ?? _FakeCardCheckout()),
         paymentSheetGatewayProvider.overrideWithValue(sheet ?? _FakePaymentSheet()),
@@ -327,6 +335,7 @@ void main() {
       final draft = container.read(bookingDraftProvider(_providerId));
       expect(draft.professionalId, isNull);
       expect(draft.slot, isNull);
+      expect(find.text('Professional step'), findsOneWidget);
     });
 
     testWidgets('losing the connection keeps the same booking for the retry', (tester) async {

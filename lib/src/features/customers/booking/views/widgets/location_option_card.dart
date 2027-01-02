@@ -6,8 +6,7 @@ import 'selectable_service_tile.dart' show SelectionCheck;
 
 /// A selectable way to have the appointment (at the studio / at home).
 ///
-/// Shows [child] underneath while selected. A disabled card explains itself
-/// with [disabledReason].
+/// Shows [child] underneath while selected.
 class LocationOptionCard extends StatelessWidget {
   const LocationOptionCard({
     super.key,
@@ -16,7 +15,7 @@ class LocationOptionCard extends StatelessWidget {
     required this.subtitle,
     required this.selected,
     required this.onSelected,
-    this.disabledReason,
+    this.enabled = true,
     this.child,
   });
 
@@ -26,8 +25,8 @@ class LocationOptionCard extends StatelessWidget {
   final bool selected;
   final VoidCallback onSelected;
 
-  /// Non-null disables the card and is shown as its subtitle.
-  final String? disabledReason;
+  /// Off while the choice can't be changed for a moment.
+  final bool enabled;
   final Widget? child;
 
   static const Duration _animation = Duration(milliseconds: 220);
@@ -35,55 +34,56 @@ class LocationOptionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
-    final enabled = disabledReason == null;
     final radius = BorderRadius.circular(22);
 
-    return Semantics(
-      button: true,
-      selected: selected,
-      enabled: enabled,
-      label: '$title. ${disabledReason ?? subtitle}',
-      excludeSemantics: true,
-      child: AnimatedContainer(
-        duration: _animation,
-        curve: Curves.easeOutCubic,
-        decoration: BoxDecoration(
-          color: selected ? scheme.primary.withValues(alpha: 0.05) : scheme.surface,
-          borderRadius: radius,
-          border: Border.all(
-            color: selected ? scheme.primary : scheme.onSurface.withValues(alpha: 0.09),
-            width: selected ? 1.6 : 1,
-          ),
+    void select() {
+      HapticFeedback.selectionClick();
+      onSelected();
+    }
+
+    final onTap = enabled && !selected ? select : null;
+
+    return AnimatedContainer(
+      duration: _animation,
+      curve: Curves.easeOutCubic,
+      decoration: BoxDecoration(
+        color: selected ? scheme.primary.withValues(alpha: 0.05) : scheme.surface,
+        borderRadius: radius,
+        border: Border.all(
+          color: selected ? scheme.primary : scheme.onSurface.withValues(alpha: 0.09),
+          width: selected ? 1.6 : 1,
         ),
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            borderRadius: radius,
-            onTap: enabled && !selected
-                ? () {
-                    HapticFeedback.selectionClick();
-                    onSelected();
-                  }
-                : null,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Only the heading is the button: what's underneath has its own
+            // controls.
+            Semantics(
+              button: true,
+              selected: selected,
+              enabled: enabled,
+              inMutuallyExclusiveGroup: true,
+              label: '$title. $subtitle',
+              onTap: onTap,
+              excludeSemantics: true,
+              child: InkWell(
+                borderRadius: radius,
+                onTap: onTap,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
                     children: [
                       Container(
                         width: 44,
                         height: 44,
                         decoration: BoxDecoration(
-                          color: enabled ? scheme.primary.withValues(alpha: 0.12) : scheme.onSurface.withValues(alpha: 0.05),
+                          color: scheme.primary.withValues(alpha: 0.12),
                           shape: BoxShape.circle,
                         ),
-                        child: Icon(
-                          icon,
-                          size: 22,
-                          color: enabled ? scheme.secondary : scheme.onSurface.withValues(alpha: 0.35),
-                        ),
+                        child: Icon(icon, size: 22, color: scheme.secondary),
                       ),
                       const SizedBox(width: 14),
                       Expanded(
@@ -92,40 +92,36 @@ class LocationOptionCard extends StatelessWidget {
                           children: [
                             Text(
                               title,
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w800,
-                                color: scheme.onSurface.withValues(alpha: enabled ? 1 : 0.45),
-                              ),
+                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: scheme.onSurface),
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              disabledReason ?? subtitle,
+                              subtitle,
                               style: TextStyle(
                                 fontSize: 13.5,
                                 height: 1.35,
-                                color: scheme.onSurface.withValues(alpha: enabled ? 0.6 : 0.4),
+                                color: scheme.onSurface.withValues(alpha: 0.6),
                               ),
                             ),
                           ],
                         ),
                       ),
                       const SizedBox(width: 10),
-                      if (enabled) SelectionCheck(selected: selected, size: 24),
+                      SelectionCheck(selected: selected, size: 24),
                     ],
                   ),
-                  AnimatedSize(
-                    duration: _animation,
-                    curve: Curves.easeOutCubic,
-                    alignment: Alignment.topCenter,
-                    child: selected && child != null
-                        ? Padding(padding: const EdgeInsets.only(top: 16), child: child)
-                        : const SizedBox(width: double.infinity),
-                  ),
-                ],
+                ),
               ),
             ),
-          ),
+            AnimatedSize(
+              duration: _animation,
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.topCenter,
+              child: selected && child != null
+                  ? Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), child: child)
+                  : const SizedBox(width: double.infinity),
+            ),
+          ],
         ),
       ),
     );

@@ -16,8 +16,10 @@ professionals. This is how that works and where it lives.
   hours. Own hours only count while the salon is open, so closing the salon
   for a day closes it for everyone.
 - **Time off** is for the whole salon or for one professional.
-- **Choosing.** Clients pick someone or "Anyone". For "Anyone", the server
-  chooses whoever is free at that time with the least booked that day.
+- **Choosing.** Clients pick someone or "Anyone" on a step of its own, after
+  the services. People who don't do all of them are listed last, with what
+  they don't do. For "Anyone", the server chooses whoever is free at that
+  time with the least booked that day.
 - **Changing who does it.** The provider can give a pending or confirmed
   booking to someone else who does the services and is free. The client is
   told in the app, by push and by email.
@@ -25,6 +27,15 @@ professionals. This is how that works and where it lives.
   the last person. Pausing them ("Takes bookings" off) stops new bookings
   only. Past bookings keep the name.
 - Professionals don't have logins. The salon's account manages everything.
+
+## The booking steps
+
+Services → Professional → Date & time → Review → Payment. The professional
+step is skipped (and not counted) when only one person takes bookings. Where
+the appointment takes place is chosen on the review, as it doesn't change the
+times on offer: a choice when the provider has a studio and travels,
+otherwise just the one they offer. A home-visit address is checked against
+the travel area there, and again by `create_booking`.
 
 ## No double booking
 
@@ -52,7 +63,7 @@ bookings by sending two requests at once. `assign_booking_professional`
 | Photos | `professional-photos` storage bucket, one folder per provider |
 | Checks | `supabase/tests/professionals.sql` |
 | App, provider | `lib/src/features/providers/team/`; who does a booking: `providers/home/views/widgets/assign_professional_sheet.dart` |
-| App, client | `customers/booking/controllers/booking_team_controller.dart`, `views/widgets/professional_picker.dart` |
+| App, client | `customers/booking/controllers/booking_team_controller.dart`, `views/select_professional_screen.dart`, `views/widgets/professional_option_tile.dart` |
 
 App versions from before this don't send a professional. They keep working:
 the parameter is optional and means "Anyone".

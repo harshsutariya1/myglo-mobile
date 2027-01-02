@@ -37,8 +37,8 @@ import '../../features/discovery_feed/views/discovery_screen.dart';
 import '../../features/discovery_feed/views/shared_post_screen.dart';
 import '../../features/customers/provider_profile/views/public_provider_profile_screen.dart';
 import '../../features/customers/booking/views/select_services_screen.dart';
+import '../../features/customers/booking/views/select_professional_screen.dart';
 import '../../features/customers/booking/views/select_date_time_screen.dart';
-import '../../features/customers/booking/views/booking_location_screen.dart';
 import '../../features/customers/booking/views/booking_review_screen.dart';
 import '../../features/customers/booking/views/booking_payment_screen.dart';
 import '../../features/customers/booking/views/booking_confirmed_screen.dart';
@@ -103,8 +103,10 @@ enum AppRoute {
   sharedPost(path: '/p/:id'),
   selectServices(path: 'book'),
   // The rest of the booking flow, nested so each step stacks on the last.
+  // Choosing a professional is skipped when the provider works alone, so the
+  // times sit beside it rather than under it.
+  selectProfessional(path: 'professional'),
   selectDateTime(path: 'time'),
-  bookingLocation(path: 'location'),
   bookingReview(path: 'review'),
   bookingPayment(path: 'payment'),
   bookingConfirmed(path: '/booking-confirmed/:bookingId'),
@@ -236,27 +238,24 @@ final routerProvider = Provider<GoRouter>((ref) {
             ),
             routes: [
               GoRoute(
+                path: AppRoute.selectProfessional.path,
+                name: AppRoute.selectProfessional.name,
+                builder: (context, state) => SelectProfessionalScreen(providerId: state.pathParameters['id']!),
+              ),
+              GoRoute(
                 path: AppRoute.selectDateTime.path,
                 name: AppRoute.selectDateTime.name,
                 builder: (context, state) => SelectDateTimeScreen(providerId: state.pathParameters['id']!),
                 routes: [
                   GoRoute(
-                    path: AppRoute.bookingLocation.path,
-                    name: AppRoute.bookingLocation.name,
-                    builder: (context, state) => BookingLocationScreen(providerId: state.pathParameters['id']!),
+                    path: AppRoute.bookingReview.path,
+                    name: AppRoute.bookingReview.name,
+                    builder: (context, state) => BookingReviewScreen(providerId: state.pathParameters['id']!),
                     routes: [
                       GoRoute(
-                        path: AppRoute.bookingReview.path,
-                        name: AppRoute.bookingReview.name,
-                        builder: (context, state) => BookingReviewScreen(providerId: state.pathParameters['id']!),
-                        routes: [
-                          GoRoute(
-                            path: AppRoute.bookingPayment.path,
-                            name: AppRoute.bookingPayment.name,
-                            builder: (context, state) =>
-                                BookingPaymentScreen(providerId: state.pathParameters['id']!),
-                          ),
-                        ],
+                        path: AppRoute.bookingPayment.path,
+                        name: AppRoute.bookingPayment.name,
+                        builder: (context, state) => BookingPaymentScreen(providerId: state.pathParameters['id']!),
                       ),
                     ],
                   ),

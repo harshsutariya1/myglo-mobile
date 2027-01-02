@@ -13,7 +13,6 @@ import 'package:myglo/src/features/customers/booking/controllers/booking_draft_c
 import 'package:myglo/src/features/customers/booking/controllers/checkout_controller.dart';
 import 'package:myglo/src/features/customers/booking/controllers/service_selection_controller.dart';
 import 'package:myglo/src/features/customers/booking/views/select_date_time_screen.dart';
-import 'package:myglo/src/features/customers/booking/views/widgets/professional_picker.dart';
 import 'package:myglo/src/features/customers/provider_profile/controllers/public_provider_profile_controller.dart';
 import 'package:myglo/src/features/providers/provider_profiles/controllers/provider_services_controller.dart';
 import 'package:myglo/src/features/providers/provider_profiles/models/service_model.dart';
@@ -35,7 +34,8 @@ import 'support/booking_fixtures.dart';
 import 'support/professional_fixtures.dart';
 
 const _providerId = 'prov-1';
-const _nextStep = 'Location step';
+const _nextStep = 'Review step';
+const _professionalStep = 'Professional step';
 
 /// Tomorrow on the Gold Coast at [hour]:[minute].
 AvailableSlot _tomorrowAt(int hour, [int minute = 0]) {
@@ -94,9 +94,14 @@ Future<ProviderContainer> _pump(
         builder: (_, _) => const SelectDateTimeScreen(providerId: _providerId),
       ),
       GoRoute(
-        path: '/provider/:id/book/time/location',
-        name: AppRoute.bookingLocation.name,
+        path: '/provider/:id/book/time/review',
+        name: AppRoute.bookingReview.name,
         builder: (_, _) => const Scaffold(body: Text(_nextStep)),
+      ),
+      GoRoute(
+        path: '/provider/:id/book/professional',
+        name: AppRoute.selectProfessional.name,
+        builder: (_, _) => const Scaffold(body: Text(_professionalStep)),
       ),
     ],
   );
@@ -168,7 +173,7 @@ void main() {
     expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Continue')).onPressed, isNull);
   });
 
-  testWidgets('picking a time shows the appointment and continues to the location', (tester) async {
+  testWidgets('picking a time shows the appointment and continues to the review', (tester) async {
     final container = await _pump(tester, _Availability());
 
     await tester.tap(find.text('9:30 am'));
@@ -199,40 +204,37 @@ void main() {
     expect(find.text('Pick a time'), findsOneWidget);
   });
 
-  group('choosing who it is with', () {
-    testWidgets("a provider who works alone doesn't ask", (tester) async {
+  group('who it is with', () {
+    testWidgets("isn't mentioned for a provider who works alone", (tester) async {
       final availability = _Availability();
       await _pump(tester, availability);
-      expect(find.text('Who with?'), findsNothing);
-      expect(find.byType(ProfessionalPicker), findsNothing);
+      expect(find.textContaining('With '), findsNothing);
+      expect(find.text('Anyone who is free'), findsNothing);
+      expect(find.text('STEP 2 OF 4'), findsOneWidget);
       expect(availability.requests.last.professionalId, isNull);
     });
 
-    testWidgets('shows their own times and asks for a time again', (tester) async {
+    testWidgets('shows their own times, and can be changed', (tester) async {
       final availability = _Availability()..byProfessional = {'pro-mia': [_tomorrowAt(14)]};
       final container = await _pump(tester, availability, team: [olive, mia]);
-      expect(find.text('Who with?'), findsOneWidget);
-      expect(find.text('Anyone'), findsOneWidget);
+      expect(find.text('Anyone who is free'), findsOneWidget);
+      expect(find.text('STEP 3 OF 5'), findsOneWidget);
 
-      await _scrollTo(tester, find.text('9:30 am'));
-      await tester.tap(find.text('9:30 am'));
+      container.read(bookingDraftProvider(_providerId).notifier).selectProfessional('pro-mia');
       await tester.pumpAndSettle();
-      await _scrollTo(tester, find.text('Mia Moss'), delta: -200);
-      await tester.tap(find.text('Mia Moss'));
-      await tester.pumpAndSettle();
-
-      final draft = container.read(bookingDraftProvider(_providerId));
-      expect(draft.professionalId, 'pro-mia');
-      expect(draft.slot, isNull);
+      expect(find.text('With Mia Moss'), findsOneWidget);
       expect(availability.requests.last.professionalId, 'pro-mia');
       await _scrollTo(tester, find.text('2:00 pm'));
       expect(find.text('9:30 am'), findsNothing);
-      // Her not being free at 9:30 isn't someone else taking it.
-      expect(find.text(slotTakenMessage), findsNothing);
 
       await tester.tap(find.text('2:00 pm'));
       await tester.pumpAndSettle();
       expect(find.textContaining(' · Mia'), findsOneWidget);
+
+      await _scrollTo(tester, find.text('Change'), delta: -200);
+      await tester.tap(find.text('Change'));
+      await tester.pumpAndSettle();
+      expect(find.text(_professionalStep), findsOneWidget);
     });
 
     testWidgets('tapping a day brings its times into view', (tester) async {
@@ -246,26 +248,12 @@ void main() {
       expect(tester.getTopLeft(find.text(Formatters.dateLong(tomorrow))).dy, lessThan(screen * 0.6));
     });
 
-    testWidgets('only those who do the services are offered', (tester) async {
-      const nails = Professional(
-        id: 'pro-nel',
-        providerId: _providerId,
-        name: 'Nel Nailer',
-        allServices: false,
-        serviceIds: {'svc-other'},
-      );
-      await _pump(tester, _Availability(), team: [olive, mia, nails, pausedZoe]);
-      expect(find.text('Olive Owens'), findsOneWidget);
-      expect(find.text('Nel Nailer'), findsNothing);
-      expect(find.text('Zoe'), findsNothing);
-    });
-
     testWidgets('one person who does them is named instead of a choice', (tester) async {
       const nails = Professional(id: 'pro-nel', providerId: _providerId, name: 'Nel', allServices: false);
       final availability = _Availability();
       await _pump(tester, availability, team: [mia, nails]);
       expect(find.text('With Mia Moss'), findsOneWidget);
-      expect(find.text('Who with?'), findsNothing);
+      expect(find.text('Change'), findsNothing);
       expect(availability.requests.last.professionalId, isNull);
     });
 
@@ -280,7 +268,7 @@ void main() {
     testWidgets('someone who is booked out can be swapped for anyone', (tester) async {
       final availability = _Availability()..byProfessional = {'pro-mia': []};
       final container = await _pump(tester, availability, team: [olive, mia]);
-      await tester.tap(find.text('Mia Moss'));
+      container.read(bookingDraftProvider(_providerId).notifier).selectProfessional('pro-mia');
       await tester.pumpAndSettle();
       await _scrollTo(tester, find.text('See anyone who is free'));
       expect(find.textContaining('Mia has no free times in'), findsOneWidget);
