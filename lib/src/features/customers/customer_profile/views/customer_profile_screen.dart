@@ -118,9 +118,9 @@ class CustomerProfileScreen extends ConsumerWidget {
                       child: Divider(color: Colors.grey.shade300),
                     ),
 
-                    // Account Settings Link
+                    // Settings Link
                     ProfileMenuTile(
-                      title: 'Account Settings',
+                      title: 'Settings',
                       icon: Icons.settings_outlined,
                       iconColor: Colors.orange,
                       onTap: () {

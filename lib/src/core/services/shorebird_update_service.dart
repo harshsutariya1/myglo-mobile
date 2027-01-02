@@ -37,7 +37,7 @@ enum ShorebirdUpdatePhase {
 }
 
 /// Why the last step failed, if it did.
-enum ShorebirdUpdateError { downloadFailed, restartFailed }
+enum ShorebirdUpdateError { checkFailed, downloadFailed, restartFailed }
 
 @immutable
 class ShorebirdUpdateState {
@@ -199,7 +199,7 @@ class ShorebirdUpdateService extends Notifier<ShorebirdUpdateState> {
           scope.setTag('logger_tag', 'Shorebird');
         });
       }
-      if (ref.mounted) state = state.copyWith(isChecking: false);
+      if (ref.mounted) state = state.copyWith(isChecking: false, error: ShorebirdUpdateError.checkFailed);
     }
     return state;
   }

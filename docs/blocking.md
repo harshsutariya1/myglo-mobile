@@ -2,7 +2,7 @@
 
 Anyone can block another account: from a post (⋯ → Block), a comment
 (⋯ → Block), a provider's profile (⋯ → Block) or a review (⋯ → Block).
-Blocked accounts are listed, with Unblock, in **Account Settings → Blocked
+Blocked accounts are listed, with Unblock, in **Settings → Blocked
 Accounts** (clients) and **Settings → Privacy & security → Blocked accounts**
 (providers). This is what App Store guideline 1.2 and Google Play's
 user-generated content policy ask for, together with reporting.

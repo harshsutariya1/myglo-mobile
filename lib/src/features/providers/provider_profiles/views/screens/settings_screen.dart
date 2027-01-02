@@ -14,7 +14,7 @@ import '../../../../../core/theme/app_theme.dart';
 import '../../../../../core/utils/app_logger.dart';
 import '../../../../../core/utils/phone_numbers.dart';
 import '../../../../../core/widgets/app_avatar.dart';
-import '../../../../../core/widgets/app_update_banner.dart';
+import '../../../../../core/widgets/app_update_check.dart';
 import '../../../../../core/widgets/skeleton/skeletons.dart';
 import '../../../../../core/widgets/snackbar_utils.dart';
 import '../../../../customers/provider_profile/views/widgets/section_states.dart';
@@ -570,67 +570,23 @@ class _ContactSupportTile extends ConsumerWidget {
   }
 }
 
-/// Over-the-air patch status and manual update check. Runs the same flow as
-/// the home screen's [AppUpdateBanner].
+/// Over-the-air patch status and manual update check.
 class _AppUpdateTile extends ConsumerWidget {
   const _AppUpdateTile();
 
-  Future<void> _onTap(BuildContext context, WidgetRef ref) async {
-    final service = ref.read(shorebirdUpdateServiceProvider.notifier);
-    final phase = ref.read(shorebirdUpdateServiceProvider).phase;
-    if (phase == ShorebirdUpdatePhase.readyToRestart) {
-      await restartIntoUpdate(context, ref);
-      return;
-    }
-    if (!service.isAvailable) {
-      context.showAppSnackBar("You're on the latest version");
-      return;
-    }
-    // A check downloads any patch it finds; after a failed download, retry it.
-    final ShorebirdUpdateState result;
-    if (phase == ShorebirdUpdatePhase.available) {
-      await service.downloadUpdate();
-      result = ref.read(shorebirdUpdateServiceProvider);
-    } else {
-      result = await service.checkForUpdate(force: true);
-    }
-    if (!context.mounted) return;
-    switch (result.phase) {
-      case ShorebirdUpdatePhase.readyToRestart:
-        context.showAppSnackBar('Update downloaded. Tap "Restart to update" to finish.');
-      case ShorebirdUpdatePhase.available:
-        context.showAppSnackBar("Couldn't download the update. Please try again.", isError: true);
-      case ShorebirdUpdatePhase.idle || ShorebirdUpdatePhase.downloading || ShorebirdUpdatePhase.restarting:
-        context.showAppSnackBar("You're on the latest version");
-    }
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(shorebirdUpdateServiceProvider);
-    final patch = state.currentPatch;
-
+    final model = AppUpdateRowModel.of(ref.watch(shorebirdUpdateServiceProvider));
     return SettingsTile(
       icon: Icons.system_update_outlined,
-      title: switch (state.phase) {
-        ShorebirdUpdatePhase.readyToRestart || ShorebirdUpdatePhase.restarting => 'Restart to update',
-        ShorebirdUpdatePhase.available => 'Download update',
-        ShorebirdUpdatePhase.downloading => 'Downloading update',
-        ShorebirdUpdatePhase.idle => 'Check for updates',
+      title: model.title,
+      subtitle: model.subtitle,
+      onTap: model.busy ? null : () => checkForAppUpdate(context, ref),
+      badge: switch (model.badge) {
+        final badge? => StatusPill(label: badge.label, color: badge.color),
+        null => null,
       },
-      subtitle: switch (state.phase) {
-        ShorebirdUpdatePhase.downloading => 'Downloading…',
-        ShorebirdUpdatePhase.restarting => 'Restarting…',
-        _ when state.isChecking => 'Checking…',
-        _ => patch == null ? 'No patches installed' : 'Current patch: $patch',
-      },
-      onTap: state.isBusy ? null : () => _onTap(context, ref),
-      badge: switch (state.phase) {
-        ShorebirdUpdatePhase.readyToRestart => const StatusPill(label: 'Ready', color: AppTheme.success),
-        ShorebirdUpdatePhase.available => const StatusPill(label: 'New', color: AppTheme.warning),
-        _ => null,
-      },
-      trailing: state.isBusy
+      trailing: model.busy
           ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
           : null,
     );

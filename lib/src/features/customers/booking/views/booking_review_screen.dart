@@ -41,9 +41,9 @@ String? validateBookingPhone(String? value) {
   return null;
 }
 
-/// Everything about the booking on one page, priced line by line, plus what
-/// the client still has to say: where it takes place, their contact number
-/// and notes.
+/// Everything about the booking on one page, plus what the client still has
+/// to say: where it takes place, their contact number and notes. The price
+/// breakdown comes with the payment step.
 ///
 /// A home-visit address is located and checked against the provider's travel
 /// radius before the client can move on.
@@ -309,36 +309,6 @@ class _BookingReviewScreenState extends ConsumerState<BookingReviewScreen> {
               ),
             ),
           ),
-          const SizedBox(height: 22),
-          BookingSectionLabel(
-            'Price',
-            trailing: TextButton(
-              onPressed: () => popBookingFlowTo(context, AppRoute.selectServices),
-              style: TextButton.styleFrom(
-                foregroundColor: context.colorScheme.secondary,
-                visualDensity: VisualDensity.compact,
-                textStyle: const TextStyle(
-                  fontFamily: AppTheme.fontFamily,
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              child: const Text('Edit services'),
-            ),
-          ),
-          BookingSectionCard(
-            child: PriceBreakdown(
-              lines: [
-                for (final service in selection.services)
-                  (
-                    label: service.name,
-                    detail: Formatters.duration(service.durationMinutes),
-                    cents: (service.price * 100).round(),
-                  ),
-              ],
-              totalCents: selection.totalCents,
-            ),
-          ),
         ],
       ),
     );
@@ -413,7 +383,7 @@ class _AppointmentCard extends StatelessWidget {
           BookingDetailRow(
             icon: Icons.timelapse_rounded,
             title: Formatters.duration(selection.totalMinutes),
-            subtitle: selection.countLabel,
+            subtitle: selection.services.map((service) => service.name).join(', '),
           ),
         ],
       ),

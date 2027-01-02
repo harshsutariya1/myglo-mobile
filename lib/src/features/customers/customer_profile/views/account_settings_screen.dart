@@ -2,15 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/routing/app_router.dart';
+import '../../../../core/services/shorebird_update_service.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/app_logger.dart';
+import '../../../../core/widgets/app_update_check.dart';
 import '../../../../core/widgets/snackbar_utils.dart';
+import '../../../providers/provider_profiles/views/widgets/settings_widgets.dart' show StatusPill;
 import '../../../shared/authentication/controllers/session_actions.dart';
 import '../../../shared/authentication/models/auth_repository.dart';
 import '../../../shared/notifications/push/push_notifications_controller.dart';
 import '../../../shared/notifications/push/push_settings.dart';
 import 'widgets/profile_menu_tile.dart';
 
+/// Client settings: notifications, privacy, app updates and the account.
 class AccountSettingsScreen extends ConsumerWidget {
   const AccountSettingsScreen({super.key});
 
@@ -21,7 +25,7 @@ class AccountSettingsScreen extends ConsumerWidget {
       backgroundColor: context.colorScheme.surface,
       appBar: AppBar(
         title: Text(
-          'Account Settings',
+          'Settings',
           style: TextStyle(
             color: context.colorScheme.onSurface,
             fontWeight: FontWeight.bold,
@@ -53,6 +57,8 @@ class AccountSettingsScreen extends ConsumerWidget {
               icon: Icons.lock_reset,
               onTap: () => _changePassword(context, ref),
             ),
+            Divider(color: Colors.grey.shade300, height: 1),
+            const _AppUpdateTile(),
             Divider(color: Colors.grey.shade300, height: 1),
             ProfileMenuTile(
               title: 'Log Out',
@@ -132,6 +138,27 @@ class AccountSettingsScreen extends ConsumerWidget {
             ),
           ],
         );
+      },
+    );
+  }
+}
+
+/// Over-the-air patch status and manual update check.
+class _AppUpdateTile extends ConsumerWidget {
+  const _AppUpdateTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final model = AppUpdateRowModel.of(ref.watch(shorebirdUpdateServiceProvider));
+    return ProfileMenuTile(
+      title: model.title,
+      subtitle: model.subtitle,
+      icon: Icons.system_update_outlined,
+      onTap: model.busy ? null : () => checkForAppUpdate(context, ref),
+      trailing: switch (model.badge) {
+        _ when model.busy => const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+        final badge? => StatusPill(label: badge.label, color: badge.color),
+        null => null,
       },
     );
   }

@@ -1,6 +1,6 @@
 # Account deletion
 
-**Clients** delete their own account in the app: **Account Settings →
+**Clients** delete their own account in the app: **Settings →
 Delete Account**.
 
 **Providers** don't, by default. They hide their business instead

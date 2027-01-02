@@ -29,8 +29,9 @@ Shorebird (stable track) ──► app checks: launch, back to foreground, every
   `AppUpdateBanner`, at the top of the client and provider home screens,
   takes no space until a patch has finished downloading. It then asks for a
   restart.
-- Settings → "Check for updates" checks immediately and downloads any patch
-  it finds. Once the patch is downloaded, the same tile restarts into it.
+- Settings → "Check for updates" (clients and providers,
+  `app_update_check.dart`) checks immediately and downloads any patch it
+  finds. Once the patch is downloaded, the same tile restarts into it.
 - A failed download isn't shown. The next check retries it, and only the
   first failure per app run is reported to Sentry.
 - Patches are small: Shorebird downloads only the changed Dart code, as a

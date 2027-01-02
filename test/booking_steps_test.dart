@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:myglo/src/core/location/address_geocoder.dart';
 import 'package:myglo/src/core/location/geo_point.dart';
+import 'package:myglo/src/core/config/remote_app_config.dart';
 import 'package:myglo/src/core/routing/app_router.dart';
 import 'package:myglo/src/core/theme/app_theme.dart';
 import 'package:myglo/src/features/customers/booking/controllers/availability_controller.dart';
@@ -13,6 +14,7 @@ import 'package:myglo/src/features/customers/booking/controllers/booking_draft_c
 import 'package:myglo/src/features/customers/booking/controllers/booking_location_controller.dart';
 import 'package:myglo/src/features/customers/booking/controllers/service_selection_controller.dart';
 import 'package:myglo/src/features/customers/booking/views/booking_flow_navigation.dart';
+import 'package:myglo/src/features/customers/booking/views/booking_payment_screen.dart';
 import 'package:myglo/src/features/customers/booking/views/booking_review_screen.dart';
 import 'package:myglo/src/features/customers/booking/views/select_date_time_screen.dart';
 import 'package:myglo/src/features/customers/booking/views/select_professional_screen.dart';
@@ -97,6 +99,9 @@ class _Flow {
   ProviderBookingSettings settings = const ProviderBookingSettings(providerId: _id);
   String? studioAddress = '1 Cavill Ave, Surfers Paradise QLD 4217';
   String? phone = '0412345678';
+
+  /// Opens the actual payment step rather than a stand-in.
+  bool realPayment = false;
   late ProviderContainer container;
 
   BookingDraftController get draft => container.read(bookingDraftProvider(_id).notifier);
@@ -131,7 +136,9 @@ class _Flow {
                     GoRoute(
                       path: AppRoute.bookingPayment.path,
                       name: AppRoute.bookingPayment.name,
-                      builder: (_, _) => Scaffold(appBar: AppBar(), body: const Text(_paymentStep)),
+                      builder: (_, _) => realPayment
+                          ? const BookingPaymentScreen(providerId: _id)
+                          : Scaffold(appBar: AppBar(), body: const Text(_paymentStep)),
                     ),
                   ],
                 ),
@@ -147,6 +154,7 @@ class _Flow {
         retry: (_, _) => null,
         overrides: [
           userProfileProvider.overrideWith((ref) async => null),
+          remoteAppConfigProvider.overrideWith((ref) async => const RemoteAppConfig()),
           recentAddressesProvider.overrideWith((ref) async => const []),
           publicProviderProfileProvider(_id).overrideWith(
             (ref) => ProfileModel(
@@ -382,6 +390,23 @@ void main() {
       expect(find.text('Select services'), findsOneWidget);
       expect(find.byType(SelectDateTimeScreen), findsNothing);
     });
+  });
+
+  testWidgets('the price is on the payment step, whose Edit goes back to the services', (tester) async {
+    final flow = _Flow(tester)..realPayment = true;
+    await flow.open();
+    await flow.toReview();
+    // The review still says what is booked.
+    expect(find.text('Lash lift'), findsOneWidget);
+    expect(find.text('Booking fee', skipOffstage: false), findsNothing);
+    expect(find.text('Edit services', skipOffstage: false), findsNothing);
+
+    await flow.toPayment();
+    expect(find.text('Booking fee'), findsOneWidget);
+    await flow.tap(find.text('Edit services'));
+    expect(find.text('Select services'), findsOneWidget);
+    expect(find.byType(BookingPaymentScreen), findsNothing);
+    expect(flow.container.read(selectedServiceIdsProvider(_id)), ['svc-1']);
   });
 
   group('Location on the review', () {

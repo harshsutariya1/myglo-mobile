@@ -26,6 +26,7 @@ import '../controllers/booking_draft_controller.dart';
 import '../controllers/booking_team_controller.dart';
 import '../controllers/checkout_controller.dart';
 import '../controllers/service_selection_controller.dart';
+import '../models/service_selection.dart';
 import 'booking_flow_navigation.dart';
 import 'widgets/booking_flow_scaffold.dart';
 import 'widgets/payment_option_tile.dart';
@@ -71,7 +72,7 @@ class PaymentChoices {
   }
 }
 
-/// Last step: choose how to pay and place the booking.
+/// Last step: choose how to pay, check the price and place the booking.
 ///
 /// Clients pay in the app (card, Apple Pay or Google Pay through Stripe's
 /// payment sheet) or in cash at the appointment, as the provider allows.
@@ -413,6 +414,14 @@ class BookingPaymentScreen extends ConsumerWidget {
                 ),
               ),
             ],
+            if (selection.isNotEmpty) ...[
+              const SizedBox(height: 22),
+              _PriceSection(
+                selection: selection,
+                // Not while the booking is being placed for this price.
+                onEditServices: checkout.busy ? null : () => popBookingFlowTo(context, AppRoute.selectServices),
+              ),
+            ],
             if (terms != null && slot != null) ...[
               const SizedBox(height: 22),
               BookingNotice(
@@ -438,6 +447,52 @@ class BookingPaymentScreen extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// What the booking costs, service by service.
+class _PriceSection extends StatelessWidget {
+  const _PriceSection({required this.selection, required this.onEditServices});
+
+  final ServiceSelection selection;
+  final VoidCallback? onEditServices;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        BookingSectionLabel(
+          'Price',
+          trailing: TextButton(
+            onPressed: onEditServices,
+            style: TextButton.styleFrom(
+              foregroundColor: context.colorScheme.secondary,
+              visualDensity: VisualDensity.compact,
+              textStyle: const TextStyle(
+                fontFamily: AppTheme.fontFamily,
+                fontSize: 13.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            child: const Text('Edit services'),
+          ),
+        ),
+        BookingSectionCard(
+          child: PriceBreakdown(
+            lines: [
+              for (final service in selection.services)
+                (
+                  label: service.name,
+                  detail: Formatters.duration(service.durationMinutes),
+                  cents: (service.price * 100).round(),
+                ),
+            ],
+            totalCents: selection.totalCents,
+          ),
+        ),
+      ],
     );
   }
 }

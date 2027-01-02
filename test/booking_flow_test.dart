@@ -254,6 +254,20 @@ void main() {
       expect(find.text(r'$115'), findsWidgets);
     });
 
+    testWidgets('itemises the price, with a way to edit the services', (tester) async {
+      await _pumpPayment(tester, repository: _FakeBookingRepository());
+
+      await _scrollTo(tester, find.text('Booking fee'));
+      expect(find.text('Lash lift'), findsOneWidget);
+      expect(find.text(r'$85'), findsOneWidget);
+      expect(find.text('Lash tint'), findsOneWidget);
+      expect(find.text(r'$30'), findsOneWidget);
+      expect(find.text('Free'), findsOneWidget);
+      // Subtotal, total and the footer.
+      expect(find.text(r'$115'), findsNWidgets(3));
+      expect(tester.widget<TextButton>(find.widgetWithText(TextButton, 'Edit services')).enabled, isTrue);
+    });
+
     testWidgets('a cash booking is always a request, with no fees', (tester) async {
       // The provider confirms instantly, but that only applies to bookings
       // paid in the app.
@@ -459,7 +473,8 @@ void main() {
       expect(find.textContaining("Your card was declined. You haven't been charged."), findsOneWidget);
 
       // Choosing cash instead leaves the card's problem behind.
-      await tester.ensureVisible(find.text('Cash'));
+      await tester.scrollUntilVisible(find.text('Cash'), -200, scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Cash'));
       await tester.pumpAndSettle();
       expect(find.text("Your payment didn't go through"), findsNothing);

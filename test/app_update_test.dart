@@ -9,7 +9,11 @@ import 'package:myglo/src/core/config/app_config.dart';
 import 'package:myglo/src/core/services/shorebird_update_service.dart';
 import 'package:myglo/src/core/theme/app_theme.dart';
 import 'package:myglo/src/core/widgets/app_update_banner.dart';
+import 'package:myglo/src/features/customers/customer_profile/views/account_settings_screen.dart';
+import 'package:myglo/src/features/shared/notifications/push/push_messaging.dart';
 import 'package:shorebird_code_push/shorebird_code_push.dart';
+
+import 'support/fake_push_messaging.dart';
 
 /// Longer than the banner's expand animation.
 const _expand = Duration(milliseconds: 300);
@@ -339,6 +343,72 @@ void main() {
 
       expect(c.read(shorebirdUpdateServiceProvider).error, ShorebirdUpdateError.downloadFailed);
       expect(banner(), findsNothing);
+    });
+  });
+
+  group('Client settings', () {
+    Future<void> pumpSettings(WidgetTester tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            ...overrides(),
+            pushMessagingProvider.overrideWithValue(FakePushMessaging(platform: null)),
+          ],
+          child: MaterialApp(theme: AppTheme.lightTheme, home: const AccountSettingsScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('is called Settings and says when the app is up to date', (tester) async {
+      when(() => updater.readCurrentPatch()).thenAnswer((_) async => const Patch(number: 2));
+      stubCheck(UpdateStatus.upToDate);
+      await pumpSettings(tester);
+
+      expect(find.widgetWithText(AppBar, 'Settings'), findsOneWidget);
+      expect(find.text('Current patch: 2'), findsOneWidget);
+      await tester.tap(find.text('Check for updates'));
+      await tester.pump();
+      expect(find.text("You're on the latest version"), findsOneWidget);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('downloads an update, showing progress, then restarts into it', (tester) async {
+      stubCheck(UpdateStatus.outdated);
+      final download = Completer<void>();
+      when(() => updater.update(track: any(named: 'track'))).thenAnswer((_) => download.future);
+      await pumpSettings(tester);
+
+      await tester.tap(find.text('Check for updates'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Downloading update'), findsOneWidget);
+      // A second tap does nothing while it downloads.
+      await tester.tap(find.text('Downloading update'));
+      await tester.pump();
+
+      when(() => updater.readNextPatch()).thenAnswer((_) async => const Patch(number: 1));
+      download.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Ready'), findsOneWidget);
+      verify(() => updater.update(track: any(named: 'track'))).called(1);
+
+      await tester.tap(find.text('Restart to update'));
+      await tester.pump();
+      expect(restarter.restarts, 1);
+    });
+
+    testWidgets("a check that fails never claims the app is up to date", (tester) async {
+      when(() => updater.checkForUpdate(track: any(named: 'track'))).thenThrow(Exception('offline'));
+      await pumpSettings(tester);
+
+      await tester.tap(find.text('Check for updates'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text("Couldn't check for updates. Please try again."), findsOneWidget);
+      expect(find.text("You're on the latest version"), findsNothing);
+      expect(find.text('Check for updates'), findsOneWidget);
+      await tester.pumpAndSettle();
     });
   });
 }

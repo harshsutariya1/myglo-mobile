@@ -10,7 +10,7 @@ import '../models/blocked_user.dart';
 import '../models/blocks_repository.dart';
 
 /// The accounts the user has blocked, each with "Unblock". Reached from
-/// client Account Settings and provider Settings.
+/// client and provider Settings.
 class BlockedAccountsScreen extends ConsumerWidget {
   const BlockedAccountsScreen({super.key});
 
